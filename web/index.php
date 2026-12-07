@@ -21,6 +21,10 @@
  */
  
  require("../config/local.inc.php");
+ // globals.php writes config fields through $config; without the object PHP 8
+ // fatals on the first hit ("Attempt on property of null")
+ $config = (object)array();
+ require("../config/globals.php");
 ?>
 
 <html>
