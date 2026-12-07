@@ -40,6 +40,12 @@ function db_ident($name, $link) {
 }
 
 function db_pdo($dsn, $user, $pass, $attr = NULL) {
+	// bound the TCP connect: a stalled database server or a silently dropped
+	// session must not keep a PHP worker waiting forever; callers may pass
+	// their own PDO::ATTR_TIMEOUT through $attr, which takes precedence
+	if (strncmp($dsn, "sqlite:", 7) != 0 && !isset($attr[PDO::ATTR_TIMEOUT]))
+		$attr[PDO::ATTR_TIMEOUT] = 10;
+
 	if (strncmp($dsn, "sqlite:", 7) != 0)
 		return new PDO($dsn, $user, $pass, $attr);
 
