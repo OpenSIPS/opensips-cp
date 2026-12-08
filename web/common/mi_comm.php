@@ -53,6 +53,10 @@ function write2json($command, $params_array, $json_url, &$errors){
 	curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "POST");
 	curl_setopt($ch, CURLOPT_RETURNTRANSFER, TRUE);
 	curl_setopt($ch, CURLOPT_HEADER, FALSE);
+	// bound the call: a hanging MI endpoint (stalled OpenSIPS, black-holed
+	// TCP connection) would otherwise keep this PHP worker busy forever
+	curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 3);
+	curl_setopt($ch, CURLOPT_TIMEOUT, 10);
 	curl_setopt($ch, CURLOPT_HTTPHEADER, array(
 		'Content-Type: application/json',                                                                                
 		'Content-Length: ' . strlen($data_string))                                                                       
