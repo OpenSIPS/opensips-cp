@@ -39,10 +39,15 @@ $mi_connectors=get_proxys_by_assoc_id($settings['talk_to_this_assoc_id']);
 for ($i=0;$i<count($mi_connectors);$i++){
 	echo "Sending to <b>".$mi_connectors[$i]."</b> : ";
 
+	// clean error state per connector: a shared $errors array made one
+	// failing box blank out the results of every later box
+	$errors = array();
 	$message=mi_command($command, NULL, $mi_connectors[$i], $errors);
 
 	if (empty($errors)) {
 		echo "<font color='green'><b>Success</b></font>";
+	} else {
+		echo "<font color='red'><b>Failed: </b></font>".mi_error_text($errors);
 	}
 	echo "<br>";
 }
