@@ -39,24 +39,34 @@ class cdr_widget extends widget
 	function set_cdr_entries() {
 		require(__DIR__."/../../lib/db_connect.php");
 		$cdr_table = settings("cdrviewer")["cdr_table"];
-    if (db_driver($link) == "sqlite")
+		// the total row count is decorative here, but a full count(*) runs on
+		// every widget refresh, inside the user's locked session, and takes
+		// seconds to minutes on real CDR volumes (measured 20s on a 5M row
+		// acc table, minutes under load). Take the total from the engine's
+		// statistics instead; the four interval counts stay exact, their time
+		// predicates keep them bounded to recent rows.
+		if (db_driver($link) == "sqlite") {
+			// no row estimate available in sqlite; tables are small there
     $sql = "select count(*) from ".$cdr_table. " union all ".
       "select count(*) from ".$cdr_table." where time > date('now','localtime') union all ".
       "select count(*) from ".$cdr_table." where time > date('now','localtime','-1 day') and time < datetime('now','localtime','-1 day') union all ".
       "select count(*) from ".$cdr_table." where time < datetime('now','localtime') and time > datetime('now','localtime','-7 days') union all ".
       "select count(*) from ".$cdr_table." where time < datetime('now','localtime','-7 days') and time > datetime('now','localtime','-14 days');";
-    else if (db_driver($link) == "pgsql")
-    $sql = "select count(*) from ".$cdr_table. " union all ".
+    } else if (db_driver($link) == "pgsql") {
+    $sql = "select greatest(max(c.reltuples)::bigint, 0) from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relname = '".$cdr_table."' and n.nspname = current_schema() union all ".
       "select count(*) from ".$cdr_table." where time > current_date union all ".
       "select count(*) from ".$cdr_table." where time > current_date - interval '1 day' and time < now() - interval '1 day' union all ".
       "select count(*) from ".$cdr_table." where time < now() and time > now() - interval '1 week' union all ".
       "select count(*) from ".$cdr_table." where time < now() - interval '1 week' and time > now() - interval '2 weeks';";
-    else
-    $sql = "select count(*) from ".$cdr_table. " union all ".
+    } else {
+    // MAX_EXECUTION_TIME caps the whole statement server-side (MySQL 5.7+;
+    // other engines are handled above)
+    $sql = "select /*+ MAX_EXECUTION_TIME(30000) */ coalesce((select table_rows from information_schema.tables where table_schema = database() and table_name = '".$cdr_table."'), 0) union all ".
       "select count(*) from ".$cdr_table." where time > curdate() union all ".
       "select count(*) from ".$cdr_table." where time > curdate() - interval 1 day and time < now() - interval 1 day union all ".
       "select count(*) from ".$cdr_table." where time < NOW() and time > NOW() - interval 1 week union all ".
       "select count(*) from ".$cdr_table." where time < NOW() - interval 1 week and time > NOW() - interval 2 week;";
+    }
 		$stm = $link->prepare($sql);
 		$stm->execute();
 		// by position: pgsql names a count(*) column "count", mysql and sqlite "count(*)"
