@@ -27,18 +27,34 @@ require("../../../../config/tools/system/dashboard/db.inc.php");
 include("lib/db_connect.php");
 $table=settings("dashboard")["custom_table"];
 $widget_id = $_GET['id'];
-/* split to get the panel id */
-$panel_id = explode("_", $widget_id)[1];
 
-$sql = 'SELECT content FROM '.$table.' WHERE id = ? ';
+$sql = 'SELECT id, content FROM '.$table;
 $stm = $link->prepare($sql);
-if ($stm->execute(array($panel_id)) == false) {
+if ($stm->execute(array()) == false) {
 	error_log("could not execute $sql: ".print_r($link->errorInfo(), true));
 	return;
 }
 
-$resultset = $stm->fetchAll(PDO::FETCH_ASSOC)[0];
-$widgets = json_decode($resultset["content"], true);
+// the panel number embedded in widget ids can be stale (panel row re-created
+// with a new autoincrement id), so resolve the row that actually owns this
+// widget instead of trusting "panel_<n>"
+$resultset = $stm->fetchAll(PDO::FETCH_ASSOC);
+$panel_id = dashboard_resolve_panel_id($resultset, $widget_id);
+if (is_null($panel_id)) {
+	error_log("no panel row contains $widget_id");
+	return;
+}
+$row_content = null;
+foreach ($resultset as $row)
+	if ((int)$row['id'] === $panel_id) { $row_content = $row['content']; break; }
+
+// release the session file lock before fetching widget data: widget code can
+// block on MI/database calls, and while this request holds the lock every
+// other request of the same user queues in session_start()
+// (everything below only reads the in-memory $_SESSION copy)
+session_write_close();
+
+$widgets = json_decode($row_content, true);
 if (!isset($widgets[$widget_id])) {
 	error_log("unknown widget $widget_id");
 	return;

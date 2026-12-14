@@ -179,6 +179,41 @@ function load_widgets() {
 	return $widgets;
 }
 
+/* Resolve an ocp_dashboard row id for a panel token.
+ *
+ * Widget ids embed the panel row id AS IT WAS at widget creation time
+ * ("panel_20_widget_2"); if the panel row is later re-created (new
+ * autoincrement id), the stale number no longer matches any row and every
+ * widget lookup silently fails ("unknown widget"). Resolution order:
+ *   1. exact row id match (the common case, wins whenever it exists),
+ *   2. a widget id: the row whose content JSON actually contains it,
+ *   3. a bare panel number: the row owning widgets "panel_<n>_widget_*".
+ * $rows: list of rows with 'id' and 'content' (raw JSON) keys.
+ * Returns the int row id, or null when nothing matches.
+ */
+function dashboard_resolve_panel_id($rows, $needle) {
+	foreach ($rows as $row) {
+		if ((string)$row['id'] === (string)$needle)
+			return (int)$row['id'];
+	}
+	foreach ($rows as $row) {
+		$widgets = json_decode($row['content'] ?? '', true);
+		if (is_array($widgets) && array_key_exists($needle, $widgets))
+			return (int)$row['id'];
+	}
+	if (preg_match('/^(?:panel_)?(\d+)/', (string)$needle, $m)) {
+		$prefix = 'panel_'.$m[1].'_widget_';
+		foreach ($rows as $row) {
+			$widgets = json_decode($row['content'] ?? '', true);
+			if (!is_array($widgets)) continue;
+			foreach (array_keys($widgets) as $widget_id)
+				if (strpos($widget_id, $prefix) === 0)
+					return (int)$row['id'];
+		}
+	}
+	return null;
+}
+
 function display_settings_button($box_id=null) {
 	if (settings()->params() && ($_SESSION['permission'] ?? '') == 'Admin') {
 			if(is_null($box_id))
