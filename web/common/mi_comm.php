@@ -47,6 +47,11 @@ function write2json($command, $params_array, $json_url, &$errors){
 		$args['params'] = $params_array;
 	$data_string = json_encode($args);
 
+	// MI connector strings come from the database (boxes config) and may carry
+	// stray whitespace; newer libcurl rejects such URLs outright with
+	// CURLE_URL_MALFORMAT instead of trimming them
+	$json_url = trim($json_url);
+
 	$ch = curl_init();
 	curl_setopt($ch, CURLOPT_URL, $json_url);
 	curl_setopt($ch, CURLOPT_POSTFIELDS, $data_string);
