@@ -23,8 +23,8 @@
 require  __DIR__.'/../googleAuth/FixedBitNotation.php';
 require  __DIR__.'/../googleAuth/GoogleAuthenticatorInterface.php';
 require  __DIR__.'/../googleAuth/GoogleAuthenticator.php';
-require  __DIR__.'/../googleAuth/GoogleQrUrl.php';
 require  __DIR__.'/../googleAuth/RuntimeException.php';
+require  __DIR__.'/../googleAuth/qrcode.php';
 
 require("../config/local.inc.php");
 require("../config/globals.php");
@@ -41,7 +41,27 @@ if (is_null($secret))
 
 if (is_null($conifg->twoFactorDomain))
 	$config->twoFactorDomain = str_replace(":", "",$_SERVER['HTTP_HOST']);
-$link =  \Sonata\GoogleAuthenticator\GoogleQrUrl::generate($_SESSION['temp_user_login'], $secret, $config->twoFactorDomain);
+
+// Render a QR code as an inline SVG, drawn locally so the TOTP secret
+// never leaves this server. A 4-module quiet zone is kept around the code.
+function render_qr_svg($qr, $moduleSize = 4, $margin = 4) {
+	$count = $qr->getModuleCount();
+	$dim = $count + 2 * $margin;
+	$px = $dim * $moduleSize;
+	$path = '';
+	for ($r = 0; $r < $count; $r++) {
+		for ($c = 0; $c < $count; $c++) {
+			if ($qr->isDark($r, $c)) {
+				$path .= 'M'.($c + $margin).' '.($r + $margin).'h1v1h-1z';
+			}
+		}
+	}
+	return '<svg xmlns="http://www.w3.org/2000/svg" width="'.$px.'" height="'.$px.'"'
+		.' viewBox="0 0 '.$dim.' '.$dim.'" shape-rendering="crispEdges">'
+		.'<rect width="'.$dim.'" height="'.$dim.'" fill="#ffffff"/>'
+		.'<path d="'.$path.'" fill="#000000"/>'
+		.'</svg>';
+}
 
 ?>
 
@@ -59,7 +79,19 @@ $link =  \Sonata\GoogleAuthenticator\GoogleQrUrl::generate($_SESSION['temp_user_
 
 if (is_null($_SESSION['secret'])) {
 	$_SESSION['temp_secret'] = $secret;
-	echo '<img src="'.$link.'"><br><br><span style="color:black;">Two factor authentication is enabled.<br>Scan the QR code above with the Google Authenticator app or browser extension.</span>';
+
+	// Build the otpauth:// provisioning URI and encode it into a QR code
+	// locally. The secret stays on this server and in the admin's browser.
+	$issuer = $config->twoFactorDomain;
+	$label  = rawurlencode($issuer).':'.rawurlencode($_SESSION['temp_user_login']);
+	$otpauth = 'otpauth://totp/'.$label
+		.'?secret='.rawurlencode($secret)
+		.'&issuer='.rawurlencode($issuer);
+
+	$qr = QRCode::getMinimumQRCode($otpauth, QR_ERROR_CORRECT_LEVEL_M);
+
+	echo render_qr_svg($qr);
+	echo '<br><br><span style="color:black;">Two factor authentication is enabled.<br>Scan the QR code above with the Google Authenticator app or browser extension.</span>';
 }
 ?>
 <form action="auth_login.php" method="post">
