@@ -74,7 +74,7 @@ for ($i=0;$i<count($mi_connectors);$i++){
 
 	// clean error state per connector (see the other apply_changes scripts)
 	$errors = array();
-	$message=mi_command($command, $params, $mi_connectors[$i], $errors);
+	$message=mi_command($command, $params, $mi_connectors[$i], $errors, true);
 
 	if (empty($errors)) {
 		echo "<font color='green'><b>Success</b></font>";

@@ -148,12 +148,12 @@ case "toggle":
 	if ($state=="enabled") {
 		$mi_connectors=get_proxys_by_assoc_id($settings['talk_to_this_assoc_id']);
 		for($i=0;$i<count($mi_connectors);$i++) {
-			mi_command("load_balancer:status", array("destination_id"=>$id,"new_status"=>"0"), $mi_connectors[$i], $errors);
+			mi_command("load_balancer:status", array("destination_id"=>$id,"new_status"=>"0"), $mi_connectors[$i], $errors, true);
 		}
 	} else if ($state=="disabled") {
 		$mi_connectors=get_proxys_by_assoc_id($settings['talk_to_this_assoc_id']);
 		for($i=0;$i<count($mi_connectors);$i++) {
-			mi_command("load_balancer:status", array("destination_id"=>$id,"new_status"=>"1"), $mi_connectors[$i], $errors);
+			mi_command("load_balancer:status", array("destination_id"=>$id,"new_status"=>"1"), $mi_connectors[$i], $errors, true);
 		}
 	}
 	break;

@@ -86,7 +86,7 @@ if ($action=="enablecar"){
        $params['partition_name'] = $settings["routing_partition"];
 
     for ($i=0;$i<count($mi_connectors);$i++){
-        $message=mi_command( "drouting:carrier_status", $params, $mi_connectors[$i], $errors);
+        $message=mi_command( "drouting:carrier_status", $params, $mi_connectors[$i], $errors, true);
     }
     if (!empty($errors))
         echo "Error while enabling carrier ".$_POST['carrierid']." (".mi_error_text($errors).")";
@@ -107,7 +107,7 @@ if ($action=="disablecar"){
        $params['partition_name'] = $settings["routing_partition"];
 
     for ($i=0;$i<count($mi_connectors);$i++){
-        $message=mi_command( "drouting:carrier_status", $params, $mi_connectors[$i], $errors);
+        $message=mi_command( "drouting:carrier_status", $params, $mi_connectors[$i], $errors, true);
     }
     if (!empty($errors))
         echo "Error while enabling carrier ".$_POST['carrierid']." (".mi_error_text($errors).")";

@@ -14,7 +14,7 @@ for ($i=0;$i<count($mi_connectors);$i++){
 	// clean error state per connector: a shared $errors array made one
 	// failing box blank out the results of every later box
 	$errors = array();
-	$message=mi_command("config:flush", NULL, $mi_connectors[$i], $errors);
+	$message=mi_command("config:flush", NULL, $mi_connectors[$i], $errors, true);
 
 	if (empty($errors)) {
 		$success++;

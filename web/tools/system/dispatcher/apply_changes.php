@@ -41,7 +41,7 @@ for ($i=0;$i<count($mi_connectors);$i++){
 	$errors = NULL;
 	$message=mi_command( "dispatcher:reload",
 		($dispatcher_partition?array("partition"=>$dispatcher_partition):NULL),
-		$mi_connectors[$i], $errors);
+		$mi_connectors[$i], $errors, true);
 
 	if (!$errors) {
 		echo "<font color='green'><b>Success</b></font>";
