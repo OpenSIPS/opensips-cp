@@ -24,7 +24,6 @@
 require  __DIR__.'/../googleAuth/FixedBitNotation.php';
 require  __DIR__.'/../googleAuth/GoogleAuthenticatorInterface.php';
 require  __DIR__.'/../googleAuth/GoogleAuthenticator.php';
-require  __DIR__.'/../googleAuth/GoogleQrUrl.php';
 require  __DIR__.'/../googleAuth/RuntimeException.php';
 
 include("db_connect.php"); 
