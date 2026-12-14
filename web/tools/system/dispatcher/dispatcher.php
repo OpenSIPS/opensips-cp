@@ -258,11 +258,13 @@ if ($action=="change_state") {
 	if ($dispatcher_partition && $dispatcher_partition != "")
 		$params["group"] = $dispatcher_partition . ":" . $params["group"];
 
+	$fails = array();
 	for ($i=0;$i<count($mi_connectors);$i++){
+	        $errors = array();
 	        $message=mi_command("dispatcher:set_state", $params, $mi_connectors[$i],$errors, true);
+	        if (!empty($errors))
+	                $fails[] = $mi_connectors[$i].": ".mi_error_text($errors);
 	}
-	if ($errors)
-		$errors=join(", ", $errors);
 
 
 }
@@ -272,7 +274,7 @@ if ($action=="change_state") {
 ##############
 
 require("template/".$page_id.".main.php");
-if (!empty($errors)) echo('<tr><td align="center"><div class="formError">'.mi_error_text($errors).'</div></td></tr>');
+if ($fails) echo('<tr><td align="center"><div class="formError">'.implode('<br>', $fails).'</div></td></tr>');
 if ($info!="") echo('<tr><td  align="center"><div class="formInfo">'.$info.'</div></td></tr>');
 require("template/footer.php");
 exit();

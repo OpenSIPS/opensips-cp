@@ -51,12 +51,16 @@ if ($action=="change_state"){
 	$sock = $_POST['sock'];
 
 	$mi_connectors=get_proxys_by_assoc_id($settings['talk_to_this_assoc_id']);
+	$fails = array();
 	for ($i=0;$i<count($mi_connectors);$i++) {
+		$errors = array();
 		if ($state=="0") {
 			mi_command("rtpproxy:enable",array("url"=>$sock,"enable"=> "0") , $mi_connectors[$i], $errors, true);
 		} else {
 			mi_command("rtpproxy:enable",array("url"=>$sock,"enable"=> "1") , $mi_connectors[$i], $errors, true);
 		}
+		if (!empty($errors))
+			$fails[] = $mi_connectors[$i].": ".mi_error_text($errors);
 	}
 
 } 
@@ -290,9 +294,9 @@ if ($action=="dp_act")
 ##############
 
 require("template/".$page_id.".main.php");
-if (!empty($errors)) {
+if ($fails) {
 	echo "Error stack: ";
-	print_r($errors);
+	echo implode("<br>", $fails);
 }
 
 require("template/footer.php");

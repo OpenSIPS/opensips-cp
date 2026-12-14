@@ -47,8 +47,12 @@ if ($action=="delete")
 
 		$id=trim($_POST['id']);
 	        $mi_connectors=get_proxys_by_assoc_id($settings['talk_to_this_assoc_id']);
+        	$fails = array();
         	for ($i=0;$i<count($mi_connectors);$i++){
+				$errors = array();
 				mi_command( "dialog:end_dlg", array("dialog_id"=>$id),  $mi_connectors[$i], $errors, true);
+				if (!empty($errors))
+					$fails[] = $mi_connectors[$i].": ".mi_error_text($errors);
 			}
 	}else{
 
@@ -66,8 +70,8 @@ if ($action=="delete")
 ##############
 
 require("template/".$page_id.".main.php");
-if(!empty($errors))
-	echo('!!! '.mi_error_text($errors));
+if($fails)
+	echo('!!! '.implode(' ', $fails));
 require("template/footer.php");
 exit();
 

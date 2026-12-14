@@ -73,11 +73,15 @@ if ($action=="enablegw"){
 	if ($settings["routing_partition"] && $settings["routing_partition"] != "")
 		$params['partition_name'] = $settings["routing_partition"];
 
+    	$fails = array();
     	for ($i=0;$i<count($mi_connectors);$i++){
+		$errors = array();
 		$message=mi_command("drouting:gw_status", $params, $mi_connectors[$i], $errors, true);
+		if (!empty($errors))
+			$fails[] = $mi_connectors[$i].": ".mi_error_text($errors);
 	}
-	if (!empty($errors))
-		echo "Error while enabling gateway ".$_POST['gwid']." (".mi_error_text($errors).")";
+	if ($fails)
+		echo "Error while enabling gateway ".$_POST['gwid']." (".implode(", ", $fails).")";
 }
 ##################
 # end enable gw  #
@@ -94,11 +98,15 @@ if ($action=="disablegw"){
 	if ($settings["routing_partition"] && $settings["routing_partition"] != "")
 		$params['partition_name'] = $settings["routing_partition"];
 
+    	$fails = array();
     	for ($i=0;$i<count($mi_connectors);$i++){
+		$errors = array();
 		$message=mi_command("drouting:gw_status", $params, $mi_connectors[$i], $errors, true);
+		if (!empty($errors))
+			$fails[] = $mi_connectors[$i].": ".mi_error_text($errors);
 	}
-	if (!empty($errors))
-		echo "Error while enabling gateway ".$_POST['gwid']." (".mi_error_text($errors).")";
+	if ($fails)
+		echo "Error while enabling gateway ".$_POST['gwid']." (".implode(", ", $fails).")";
 }
 ##################
 # end disable gw  #
@@ -114,11 +122,15 @@ if ($action=="probegw"){
 	if ($settings["routing_partition"] && $settings["routing_partition"] != "")
 		$params['partition_name'] = $settings["routing_partition"];
 
+    	$fails = array();
     	for ($i=0;$i<count($mi_connectors);$i++){
+		$errors = array();
 		$message=mi_command("drouting:gw_status", $params, $mi_connectors[$i], $errors, true);
+		if (!empty($errors))
+			$fails[] = $mi_connectors[$i].": ".mi_error_text($errors);
 	}
-	if (!empty($errors))
-		echo "Error while enabling gateway ".$_GET['gwid']." (".mi_error_text($errors).")";
+	if ($fails)
+		echo "Error while enabling gateway ".$_GET['gwid']." (".implode(", ", $fails).")";
 }
 ##################
 # end probing gw #
