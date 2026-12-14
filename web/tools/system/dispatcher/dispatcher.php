@@ -273,6 +273,7 @@ if ($action=="change_state") {
 # start main #
 ##############
 
+$errors=[];
 require("template/".$page_id.".main.php");
 if ($fails) echo('<tr><td align="center"><div class="formError">'.implode('<br>', $fails).'</div></td></tr>');
 if ($info!="") echo('<tr><td  align="center"><div class="formInfo">'.$info.'</div></td></tr>');
