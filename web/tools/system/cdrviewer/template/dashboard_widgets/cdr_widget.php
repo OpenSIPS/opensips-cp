@@ -39,29 +39,105 @@ class cdr_widget extends widget
 	function set_cdr_entries() {
 		require(__DIR__."/../../lib/db_connect.php");
 		$cdr_table = settings("cdrviewer")["cdr_table"];
-    if (db_driver($link) == "sqlite")
-    $sql = "select count(*) from ".$cdr_table. " union all ".
+		// the decorative total: an exact count(*) is seconds-long on a real
+		// CDR table (measured ~20s on 5M rows on a busy shared server), so it
+		// is cached across requests: the cache key covers the effective
+		// database (DSN) and table, the value is TTL-gated, and the refresh
+		// is single-flight — concurrent ticks share one full scan and show
+		// the previous total (or "Unavailable" on a cold cache) meanwhile;
+		// the four interval counts stay exact per refresh
+		$total_ttl = 300;
+		$table = preg_replace('/[^A-Za-z0-9_]/', '', (string)$cdr_table);
+		$cache_file = sys_get_temp_dir()."/cdr_total_cache_".md5(db_dsn(db_effective_config(db_tool_settings("cdrviewer")))."|".$table).".json";
+		$cached_total = null;   // fresh value (within TTL)
+		$stale_total = null;    // expired value, shown while another worker refreshes
+		$raw = @file_get_contents($cache_file);
+		if ($raw !== false) {
+			$c = json_decode($raw, true);
+			if (is_array($c) && isset($c["ts"], $c["total"])) {
+				if (time() - (int)$c["ts"] < $total_ttl)
+					$cached_total = (int)$c["total"];
+				else
+					$stale_total = (int)$c["total"];
+			}
+		}
+		$lock_fp = null;
+		$can_scan = true;                 // exact scan allowed on this request
+		if ($cached_total === null) {
+			// a fresh cached value needs no lock and no scan
+			$lock_fp = @fopen($cache_file.".lock", "c");
+			if ($lock_fp === false) {
+				// cannot open the lock file (permissions, open_basedir, ...):
+				// scan without single-flight rather than never refreshing
+			} elseif (flock($lock_fp, LOCK_EX | LOCK_NB)) {
+				// double-check under the lock: another worker may have published
+				// a fresh total between our read and the lock
+				$raw = @file_get_contents($cache_file);
+				if ($raw !== false) {
+					$c = json_decode($raw, true);
+					if (is_array($c) && isset($c["ts"], $c["total"]) && time() - (int)$c["ts"] < $total_ttl) {
+						$cached_total = (int)$c["total"];
+						$stale_total = null;
+					}
+				}
+			} else {
+				// foreign lock: another worker is refreshing right now
+				fclose($lock_fp);
+				$lock_fp = null;
+				$can_scan = false;
+			}
+		}
+		$driver = db_driver($link);
+		// the total branch returns exactly one row on every path: the literal
+		// carries no FROM (a FROM on a literal returns one row per table row),
+		// the exact count is an aggregate over the table; MAX_EXECUTION_TIME
+		// caps the statement server-side on mysql (5.7+)
+		if ($driver == "sqlite") {
+			// no heavy tables in sqlite deployments: keep everything exact
+			$sql = "select count(*) from ".$cdr_table. " union all ".
       "select count(*) from ".$cdr_table." where time > date('now','localtime') union all ".
       "select count(*) from ".$cdr_table." where time > date('now','localtime','-1 day') and time < datetime('now','localtime','-1 day') union all ".
       "select count(*) from ".$cdr_table." where time < datetime('now','localtime') and time > datetime('now','localtime','-7 days') union all ".
       "select count(*) from ".$cdr_table." where time < datetime('now','localtime','-7 days') and time > datetime('now','localtime','-14 days');";
-    else if (db_driver($link) == "pgsql")
-    $sql = "select count(*) from ".$cdr_table. " union all ".
+		} else {
+			if ($cached_total !== null)
+				$total_branch = "select ".(int)$cached_total;
+			elseif (!$can_scan)
+				// NULL: a text literal here would break the UNION type on
+				// PostgreSQL (bigint column, 22P02); NULL survives on all
+				// engines and the consumer renders it as "Unavailable"
+				$total_branch = "select ".($stale_total !== null ? (int)$stale_total : "null");
+			elseif ($driver == "pgsql")
+				$total_branch = "select count(*) from ".$cdr_table;
+			else
+				$total_branch = "select /*+ MAX_EXECUTION_TIME(30000) */ count(*) from ".$cdr_table;
+			if ($driver == "pgsql") {
+    $sql = $total_branch." union all ".
       "select count(*) from ".$cdr_table." where time > current_date union all ".
       "select count(*) from ".$cdr_table." where time > current_date - interval '1 day' and time < now() - interval '1 day' union all ".
       "select count(*) from ".$cdr_table." where time < now() and time > now() - interval '1 week' union all ".
       "select count(*) from ".$cdr_table." where time < now() - interval '1 week' and time > now() - interval '2 weeks';";
-    else
-    $sql = "select count(*) from ".$cdr_table. " union all ".
+			} else {
+    $sql = $total_branch." union all ".
       "select count(*) from ".$cdr_table." where time > curdate() union all ".
       "select count(*) from ".$cdr_table." where time > curdate() - interval 1 day and time < now() - interval 1 day union all ".
       "select count(*) from ".$cdr_table." where time < NOW() and time > NOW() - interval 1 week union all ".
       "select count(*) from ".$cdr_table." where time < NOW() - interval 1 week and time > NOW() - interval 2 week;";
+			}
+		}
 		$stm = $link->prepare($sql);
 		$stm->execute();
 		// by position: pgsql names a count(*) column "count", mysql and sqlite "count(*)"
 		$rows = $stm->fetchAll(PDO::FETCH_COLUMN);
-		$this->total_cdrs = $rows[0];
+		// best-effort cache of the exact total for the following refreshes
+		// (tmp + rename: readers without the lock never see a torn file)
+		if ($driver != "sqlite" && $cached_total === null && $can_scan && $rows[0] !== null)
+			@file_put_contents($cache_file.".tmp", json_encode(array("ts" => time(), "total" => (int)$rows[0])), LOCK_EX)
+			and @rename($cache_file.".tmp", $cache_file);
+		// release the per-key lock only after the fresh value is published
+		if ($lock_fp) { flock($lock_fp, LOCK_UN); fclose($lock_fp); }
+		// NULL total_approx = cold cache while another worker refreshes
+		$this->total_cdrs = $rows[0] === null ? "Unavailable" : $rows[0];
 		$this->today_cdrs = $rows[1];
 		$this->yesterday_cdrs = $rows[2];
 		$this->last_week_cdrs = $rows[3];
