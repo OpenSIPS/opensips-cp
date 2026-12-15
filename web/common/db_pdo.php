@@ -114,10 +114,11 @@ function db_settings_complete($db) {
 	return isset($db['db_host'], $db['db_user'], $db['db_name']);
 }
 
-// connect to $db (as returned by db_tool_settings()) or, if it does not name a
-// database, to the config/db.inc.php one; $config itself is never changed, so a
-// tool's database does not leak into the next connection opened by the same page
-function db_connect($db = NULL) {
+// the effective config for $db (as returned by db_tool_settings()): a clone
+// of $config with the profile's fields overlaid; $config itself is never
+// changed, so a tool's database does not leak into the next connection
+// opened by the same page
+function db_effective_config($db = NULL) {
 	global $config;
 	require_once(__DIR__."/../../config/db.inc.php");
 
@@ -134,6 +135,13 @@ function db_connect($db = NULL) {
 		if (!empty($db['db_port']) && strpos($c->db_host, ";port=") === false)
 			$c->db_host .= ";port=".$db['db_port'];
 	}
+	return $c;
+}
+
+// connect to $db (as returned by db_tool_settings()) or, if it does not name a
+// database, to the config/db.inc.php one
+function db_connect($db = NULL) {
+	$c = db_effective_config($db);
 
 	$dsn = db_dsn($c);
 	try {
