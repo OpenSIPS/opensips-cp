@@ -44,7 +44,7 @@ for ($i=0;$i<count($mi_connectors);$i++){
 	$errors = NULL;
 	$message=mi_command($command,
 		($dialplan_partition?array("partition"=>$dialplan_partition):NULL),
-		$mi_connectors[$i], $errors);
+		$mi_connectors[$i], $errors, true);
 	if (empty($errors)) {
 		echo "<font color='green'><b>Success</b></font>";
 	} else {

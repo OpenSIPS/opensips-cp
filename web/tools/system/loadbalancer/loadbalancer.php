@@ -145,15 +145,22 @@ case "toggle":
 
 	$state= $_GET['state'];
 	$id = $_GET['id'];
+	$fails = array();
 	if ($state=="enabled") {
 		$mi_connectors=get_proxys_by_assoc_id(get_settings_value('talk_to_this_assoc_id'));
 		for($i=0;$i<count($mi_connectors);$i++) {
-			mi_command("lb_status", array("destination_id"=>$id,"new_status"=>"0"), $mi_connectors[$i], $errors);
+			$errors = array();
+			mi_command("lb_status", array("destination_id"=>$id,"new_status"=>"0"), $mi_connectors[$i], $errors, true);
+			if (!empty($errors))
+				$fails[] = $mi_connectors[$i].": ".mi_error_text($errors);
 		}
 	} else if ($state=="disabled") {
 		$mi_connectors=get_proxys_by_assoc_id(get_settings_value('talk_to_this_assoc_id'));
 		for($i=0;$i<count($mi_connectors);$i++) {
-			mi_command("lb_status", array("destination_id"=>$id,"new_status"=>"1"), $mi_connectors[$i], $errors);
+			$errors = array();
+			mi_command("lb_status", array("destination_id"=>$id,"new_status"=>"1"), $mi_connectors[$i], $errors, true);
+			if (!empty($errors))
+				$fails[] = $mi_connectors[$i].": ".mi_error_text($errors);
 		}
 	}
 	break;
@@ -218,7 +225,7 @@ if ($action=="search")
 # start main #
 ##############
 require("template/".$page_id.".main.php");
-if (!empty($errors)) echo('<tr><td align="center"><div class="formError">'.mi_error_text($errors).'</div></td></tr>');
+if ($fails) echo('<tr><td align="center"><div class="formError">'.implode('<br>', $fails).'</div></td></tr>');
 if ($info!="") echo('<tr><td  align="center"><div class="formInfo">'.$info.'</div></td></tr>');
 require("template/footer.php");
 exit();

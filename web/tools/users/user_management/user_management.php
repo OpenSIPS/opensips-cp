@@ -55,9 +55,13 @@ else if (!isset($_SESSION[$current_page])) $_SESSION[$current_page]=1;
 ###############
 if ($action=="delcon"){
     $mi_connectors=get_proxys_by_assoc_id(get_settings_value('talk_to_this_assoc_id'));
+    $fails = array();
     for ($i=0;$i<count($mi_connectors);$i++){
 	$params = array( "table_name"=>"location", "aor"=>$_POST["username"]."@".$_POST["domain"] , "contact"=>$_POST["contact"]);
-        $mess=mi_command( "ul_rm_contact", $params, $mi_connectors[$i], $errors);
+        $errors = array();
+        $mess=mi_command( "ul_rm_contact", $params, $mi_connectors[$i], $errors, true);
+        if (!empty($errors))
+            $fails[] = $mi_connectors[$i].": ".mi_error_text($errors);
     }
     $keepoverlay = true;
 }
@@ -365,7 +369,7 @@ if (isset($subs_extra_actions)) {
 ##############
 
 require("template/".$page_id.".main.php");
-if($errors) echo '<font color="red"><b>'.mi_error_text($errors).'</b></font>';
+if($fails) echo '<font color="red"><b>'.implode('<br>', $fails).'</b></font>';
 require("template/footer.php");
 exit();
 
