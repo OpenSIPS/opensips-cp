@@ -72,7 +72,9 @@ $mi_connectors=get_all_proxys_by_assoc_id(get_settings_value('talk_to_this_assoc
 for ($i=0;$i<count($mi_connectors);$i++){
 	echo "Sending to <b>".$mi_connectors[$i]."</b> : ";
 
-	$message=mi_command($command, $params, $mi_connectors[$i], $errors);
+	// clean error state per connector (see the other apply_changes scripts)
+	$errors = array();
+	$message=mi_command($command, $params, $mi_connectors[$i], $errors, true);
 
 	if (empty($errors)) {
 		echo "<font color='green'><b>Success</b></font>";
