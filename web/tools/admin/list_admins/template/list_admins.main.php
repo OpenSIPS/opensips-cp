@@ -56,17 +56,17 @@ if(!$_SESSION['read_only']){
  <tr>
   <td class="searchRecord">Username</td>
   <td class="searchRecord" width="200"><input type="text" name="list_uname" 
-  value="<?=$search_uname?>" maxlength="32" class="searchInput"></td>
+  value="<?=htmlspecialchars((string)$search_uname, ENT_QUOTES)?>" maxlength="32" class="searchInput"></td>
  </tr>
  <tr>
   <td class="searchRecord">First Name</td>
   <td class="searchRecord" width="200"><input type="text" name="list_fname" 
-  value="<?=$search_fname?>" maxlength="32" class="searchInput"></td>
+  value="<?=htmlspecialchars((string)$search_fname, ENT_QUOTES)?>" maxlength="32" class="searchInput"></td>
  </tr>
   <tr>
   <td class="searchRecord">Last Name</td>
   <td class="searchRecord" width="200"><input type="text" name="list_lname" 
-  value="<?=$search_lname?>" maxlength="32" class="searchInput"></td>
+  value="<?=htmlspecialchars((string)$search_lname, ENT_QUOTES)?>" maxlength="32" class="searchInput"></td>
  </tr>
   <tr height="10">
   <td colspan="2" class="searchRecord border-bottom-devider" align="center">
@@ -136,7 +136,7 @@ else
 		if ($index_row%2==1) $row_style="rowOdd";
 		else $row_style="rowEven";
 
-		$edit_tools_link = '<a href="'.$page_name.'?action=edit_tools&id='.$resultset[$i]['id'].'&uname='.$resultset[$i]['username'].'"><img src="../../../images/share/access.png" border="0"></a>';
+		$edit_tools_link = '<a href="'.$page_name.'?action=edit_tools&id='.$resultset[$i]['id'].'&uname='.urlencode((string)$resultset[$i]['username']).'"><img src="../../../images/share/access.png" border="0"></a>';
 
 		if(!$_SESSION['read_only']){
 
@@ -146,8 +146,8 @@ else
 		}
 ?>
  <tr>
-  <td class="<?=$row_style?>">&nbsp;<?php print $resultset[$i]['username']?></td>
-  <td class="<?=$row_style?>">&nbsp;<?php print $resultset[$i]['first_name'].' '.$resultset[$i]['last_name']?></td>
+  <td class="<?=$row_style?>">&nbsp;<?php print htmlspecialchars((string)$resultset[$i]['username'], ENT_QUOTES)?></td>
+  <td class="<?=$row_style?>">&nbsp;<?php print htmlspecialchars($resultset[$i]['first_name'].' '.$resultset[$i]['last_name'], ENT_QUOTES)?></td>
   <td class="<?=$row_style."Img"?>" align="center">&nbsp;<?php print $edit_tools_link?></td>
 <?php
    if(!$_SESSION['read_only']){
