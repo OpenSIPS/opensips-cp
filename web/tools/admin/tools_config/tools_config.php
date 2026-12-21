@@ -81,12 +81,18 @@ if ($action=="modify_params")
 					}
 					continue;
 				}
-				$sql = "INSERT INTO ".$table." (module, param, value) VALUES (?,?,?) ON DUPLICATE KEY UPDATE module=?,param=?,value=?";
+				if (db_driver($link) == "mysql") {
+					$sql = "INSERT INTO ".$table." (module, param, value) VALUES (?,?,?) ON DUPLICATE KEY UPDATE module=?,param=?,value=?";
+					$vals = array( $current_tool, $module, $_POST[$module], $current_tool, $module, $_POST[$module]);
+				} else {
+					$sql = "INSERT INTO ".$table." (module, param, value) VALUES (?,?,?) ON CONFLICT (module, param, box_id) DO UPDATE SET value=excluded.value";
+					$vals = array( $current_tool, $module, $_POST[$module]);
+				}
 				$stm = $link->prepare($sql);
 				if ($stm === false) {
 					die('Failed to issue query ['.$sql.'], error message : ' . print_r($link->errorInfo(), true));
 				}
-				if ($stm->execute( array( $current_tool, $module, $_POST[$module], $current_tool, $module, $_POST[$module])) == false) {
+				if ($stm->execute($vals) == false) {
 					$errors= "Updating record in DB failed: ".print_r($stm->errorInfo(), true); 
 				}    else {
 					$info="Admin credentials were modified";
@@ -101,7 +107,8 @@ if ($action=="modify_params")
 					if (is_null($checklist_values)) $checklist_values = "";
 					$_POST[$module] = $checklist_values;
 				}
-				$sql = "REPLACE INTO $table (module, param, value, box_id) VALUES (?,?,?,?)";
+				$sql = (db_driver($link) == "mysql" ? "REPLACE INTO $table (module, param, value, box_id) VALUES (?,?,?,?)" :
+					"INSERT INTO $table (module, param, value, box_id) VALUES (?,?,?,?) ON CONFLICT (module, param, box_id) DO UPDATE SET value=excluded.value");
 				$stm = $link->prepare($sql);
 				if ($stm === false) {
 				die('Failed to issue query ['.$sql.'], error message : ' . print_r($link->errorInfo(), true));
