@@ -32,7 +32,7 @@ else
 $search_start=$_SESSION['cdrviewer_search_start'];
 $search_end=$_SESSION['cdrviewer_search_end'];
 $search_regexp=$_SESSION['cdrviewer_search_val'];
-$cdr_field = $_SESSION['cdrviewer_search_cdr_field'];
+$cdr_field = cdr_search_field($_SESSION['cdrviewer_search_cdr_field'], $show_field);
 
 $cdr_table = get_settings_value("cdr_table");
 
@@ -82,7 +82,7 @@ if (($cdr_field!="") && ($search_regexp!="")) {
 	print("<option value='none' ".($has_selected?"":"selected")." >None</option>");
  	?>
   </select>
-  <input type="text" name="search_regexp" style="width:310px!important" id="search_regexp" value="<?=$search_regexp?>" <?=($has_selected?"":"disabled")?> maxlength="128" class="searchInput">
+  <input type="text" name="search_regexp" style="width:310px!important" id="search_regexp" value="<?=htmlspecialchars((string)$search_regexp, ENT_QUOTES)?>"  <?=($has_selected?"":"disabled")?> maxlength="128" class="searchInput">
   </td>
  </tr>
 

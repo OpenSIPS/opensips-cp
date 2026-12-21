@@ -87,7 +87,7 @@ if ($action=="search")
 	}
 
 	else {
-		if ($cdr_field=="none") {
+		if ($cdr_field=="none" || cdr_search_field($cdr_field, $show_field)=="") {
 			$_SESSION['cdrviewer_search_val']="";
 			$_SESSION['cdrviewer_search_cdr_field']="";
 		} else {
@@ -108,10 +108,14 @@ if ($action=="search")
 if ($export == "Export") {
 
 	$search_regexp=$_SESSION['cdrviewer_search_val'];
-	$cdr_field = $_SESSION['cdrviewer_search_cdr_field'];
+	$cdr_field = cdr_search_field($_SESSION['cdrviewer_search_cdr_field'], $show_field);
 
-
-	if (($cdr_field!="") && ($search_regexp!="")) $sql_search.=" and ".$cdr_field.' like "%'.$search_regexp.'%"' ;
+	$sql_search = "";
+	$search_vals = array();
+	if (($cdr_field!="") && ($search_regexp!="")) {
+		$sql_search.=" and ".$cdr_field." like ?";
+		$search_vals[] = "%".$search_regexp."%";
+	}
 
 
 	$search_start=$_SESSION['cdrviewer_search_start'];
@@ -130,7 +134,7 @@ if ($export == "Export") {
 				exit();
 			}
 		});
-		cdr_put_to_download($search_start,$search_end,$sql_search,"cdr-temp.csv");
+		cdr_put_to_download($search_start,$search_end,$sql_search,"cdr-temp.csv",$search_vals);
 	}
 	exit();
 }
