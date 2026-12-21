@@ -39,7 +39,7 @@ $link=NULL;
 $index_row=0;
 ?>
 
-<form action="<?=$page_name?>?action=modify&id=<?=$_GET['id']?>" method="post">
+<form action="<?=$page_name?>?action=modify&id=<?=urlencode((string)$_GET['id'])?>" method="post">
 <?php csrfguard_generate(); ?>
 <table width="400" cellspacing="2" cellpadding="2" border="0">
  <tr>
@@ -48,27 +48,27 @@ $index_row=0;
  
  <tr>
   <td class="dataRecord"><b>Username</b></td>
-  <td class="dataRecord" width="275"><input type="text" name="listuname" value="<?=$resultset[0]['username']?>" maxlength="128" class="dataInput"></td>
+  <td class="dataRecord" width="275"><input type="text" name="listuname" value="<?=htmlspecialchars((string)$resultset[0]['username'], ENT_QUOTES)?>" maxlength="128" class="dataInput"></td>
  </tr>
 
  <tr>
   <td class="dataRecord"><b>First Name</b></td>
-  <td class="dataRecord" width="275"><input type="text" name="listfname" value="<?=$resultset[0]['first_name']?>" maxlength="128" class="dataInput"></td>
+  <td class="dataRecord" width="275"><input type="text" name="listfname" value="<?=htmlspecialchars((string)$resultset[0]['first_name'], ENT_QUOTES)?>" maxlength="128" class="dataInput"></td>
   </tr>
 
  <tr>
   <td class="dataRecord"><b>Last Name</b></td>
-  <td class="dataRecord" width="275"><input type="text" name="listlname" value="<?=$resultset[0]['last_name']?>" maxlength="128" class="dataInput"></td>
+  <td class="dataRecord" width="275"><input type="text" name="listlname" value="<?=htmlspecialchars((string)$resultset[0]['last_name'], ENT_QUOTES)?>" maxlength="128" class="dataInput"></td>
  </tr>
  
  <tr>
   <td class="dataRecord"><b>Password</b></td>
-  <td class="dataRecord" width="275"><input type="password" name="listpasswd" value="<?=$resultset[0]['password']?>" maxlength="128" class="dataInput" autocomplete="off"></td>
+  <td class="dataRecord" width="275"><input type="password" name="listpasswd" value="<?=htmlspecialchars((string)$resultset[0]['password'], ENT_QUOTES)?>" maxlength="128" class="dataInput" autocomplete="off"></td>
  </tr>
 
  <tr>
   <td class="dataRecord"><b>Confirm Password</b></td>
-  <td class="dataRecord" width="275"><input type="password" name="conf_passwd" value="<?=$resultset[0]['password']?>" maxlength="128" class="dataInput" autocomplete="off"></td>
+  <td class="dataRecord" width="275"><input type="password" name="conf_passwd" value="<?=htmlspecialchars((string)$resultset[0]['password'], ENT_QUOTES)?>" maxlength="128" class="dataInput" autocomplete="off"></td>
  </tr>
 
  <tr>
