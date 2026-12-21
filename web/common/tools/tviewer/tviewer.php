@@ -24,6 +24,7 @@ session_start();
 require_once("../../cfg_comm.php");
 $module_id = isset($_GET['module_id'])?$_GET['module_id']:$_SESSION['module_id'];
 get_priv($module_id);
+csrfguard_validate();
 require("template/header.php");
 require("lib/".$page_id.".main.js");
 
@@ -56,6 +57,12 @@ else {
 	foreach ($custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['custom_table_column_defs'] as $key => $value)
 	        unset($_SESSION[$key]);
 }
+
+// state changes only arrive as tokenized POSTs (checked above): the same
+// action named in a GET link or URL is refused instead of run without a token
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' &&
+		in_array($action, array('add_verify', 'modify', 'delete', 'change_state', 'flush'), true))
+	throw new ErrorException("401 Unauthorized");
 
 ##############################
 # end get current action     #

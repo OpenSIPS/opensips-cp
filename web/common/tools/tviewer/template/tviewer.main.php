@@ -104,6 +104,7 @@ else {
 			<!-- SEARCH BOX STARTS HERE -->
 			<?php if ($custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['custom_search']['enabled']) { ?>
 				<form id="" action="<?=$page_name?>?action=dp_act" method="post">
+				<?php csrfguard_generate(); ?>
 				<table width="350" cellspacing="2" cellpadding="2" border="0">
 				<?php foreach ($custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['custom_table_column_defs'] as $key => $value) { ?>	
 					<?php if ($key != $custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['custom_table_primary_key'] && $value['searchable']) { ?>
@@ -151,6 +152,7 @@ else {
 					<?php for ($i=0; $i<count($custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['custom_action_buttons']); $i++) { ?>
 					<td align="center">
 						<form action="<?=$page_name?>?action=<?=$custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['custom_action_buttons'][$i]['action']?>" method="post">
+						<?php csrfguard_generate(); ?>
 							<input  type = "submit" 
 								name = "<?=$custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['custom_action_buttons'][$i]['action']?>" 
 								value= "<?=$custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['custom_action_buttons'][$i]['text']?>" 
@@ -244,16 +246,18 @@ else {
 											$custom_page_name = $custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['custom_action_columns'][$j]['action_target'];
 										else
 											$custom_page_name = $page_name;
-										$action_link	 = "<a href='".$custom_page_name."?action=";
-										$action_link	.= $custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['custom_action_columns'][$j]['action'];
-										$action_link	.= "&".$custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['custom_table_primary_key']."=";
-										$action_link	.= $resultset[$i][$custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['custom_table_primary_key']];
-										$action_link	.= "'";
-										if (isset($custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['custom_action_columns'][$j]['events']))
-											$action_link .= " ".$custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['custom_action_columns'][$j]['events']; 
-										$action_link	.= ">";
-										$action_link	.= "<img src='".$custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['custom_action_columns'][$j]['icon']."' border='0'>";
-										$action_link	.= "</a>";
+										$column_action = $custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['custom_action_columns'][$j];
+										$pk = $custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['custom_table_primary_key'];
+										$action_url = $custom_page_name."?action=".urlencode($column_action['action'])."&".$pk."=".urlencode($resultset[$i][$pk]);
+										$action_img = "<img src='".$column_action['icon']."' border='0'>";
+										$events = isset($column_action['events']) ? $column_action['events'] : NULL;
+										if (csrfguard_is_state_changing_get($column_action['action'])) {
+											// a state change: a tokenized POST, keeping an onclick="return <confirm>" as its confirmation
+											$confirm = ($events !== NULL && preg_match('/^onclick="return (.+)"$/', $events, $confirm_match)) ? $confirm_match[1] : NULL;
+											$action_link = csrf_post_link($action_url, array('action' => $column_action['action']), $action_img, $confirm);
+										} else {
+											$action_link = "<a href='".$action_url."'".($events !== NULL ? " ".$events : "").">".$action_img."</a>";
+										}
 
 										echo "<td class='".$row_style."Img' align='center'>";
 										echo $action_link;
