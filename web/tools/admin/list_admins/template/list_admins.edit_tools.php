@@ -39,11 +39,11 @@ require_once("../../../common/cfg_comm.php");
         $index_row=0;
 $permissions=array();
 ?>
-<form action="<?=$page_name?>?action=modify_tools&id=<?=$_GET['id']?>&uname=<?=$_GET['uname']?>" method="post">
+<form action="<?=$page_name?>?action=modify_tools&id=<?=urlencode((string)$_GET['id'])?>&uname=<?=urlencode((string)$_GET['uname'])?>" method="post">
 <?php csrfguard_generate(); ?>
 <table width="400" cellspacing="2" cellpadding="2" border="0">
  <tr align="center">
- <td colspan="3" height="10" class="mainTitle">Permissions for admin "<?=$_GET['uname']?>"</td>
+ <td colspan="3" height="10" class="mainTitle">Permissions for admin "<?=htmlspecialchars((string)$_GET['uname'], ENT_QUOTES)?>"</td>
  </tr>
   <?php
 	$sql = 'select username,available_tools,permissions from '. $table .' where username=? limit 1';
