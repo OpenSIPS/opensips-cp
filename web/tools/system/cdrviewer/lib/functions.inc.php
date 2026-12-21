@@ -90,6 +90,14 @@ function get_field($string){
 
 }
 
+// the searched CDR field goes into the SQL as a column name, so only one of the
+// viewer's own columns may be used there; anything else means no field filter
+function cdr_search_field($field, $show_field) {
+	if (!is_string($field) || !is_array($show_field) || !array_key_exists($field, $show_field))
+		return "";
+	return preg_match('/^[A-Za-z0-9_]+$/', $field) ? $field : "";
+}
+
 function cdr_export($start_time,  $end_time ) {
 	$settings = settings();
 
@@ -184,7 +192,7 @@ function cdr_export($start_time,  $end_time ) {
 
 }
 
-function cdr_put_to_download($start_time , $end_time , $sql_search , $outfile){
+function cdr_put_to_download($start_time , $end_time , $sql_search , $outfile, $search_vals = array()){
 	$settings = settings();
  
 	global $config ;
@@ -213,7 +221,10 @@ function cdr_put_to_download($start_time , $end_time , $sql_search , $outfile){
 	}
 
 
-	if ($sql_search!="") $sql.=  $sql_search  ;
+	if ($sql_search!="") {
+		$sql.=  $sql_search  ;
+		$sql_vals = array_merge($sql_vals, $search_vals);
+	}
 	if (db_driver($link) == "mysql")
 		$link->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
 	if (isset($cdr_export_time_limit))
