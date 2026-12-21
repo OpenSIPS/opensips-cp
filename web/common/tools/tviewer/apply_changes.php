@@ -31,6 +31,10 @@ require("lib/functions.inc.php");
 require_once("../../../../config/db.inc.php");
 require_once("lib/functions.inc.php");
 require_once("lib/db_connect.php");
+// sends an MI command: like a state-changing link, accepted only from this site
+if (!csrfguard_same_origin())
+	throw new ErrorException("401 Unauthorized");
+
 $module_id = $_SESSION["current_tool"];
 
 if (file_exists("../../../../config/tools/".get_tool_path($module_id)."/tviewer.inc.php"))

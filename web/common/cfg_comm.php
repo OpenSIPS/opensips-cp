@@ -630,9 +630,10 @@ function csrf_post_link($page, array $params, $content, $confirm = null)
 // posting through csrf_post_link(), this stays as defense in depth: any such
 // action that is still requested over GET is accepted only when the request
 // originates from this site.
-function csrfguard_is_state_changing_get()
+function csrfguard_is_state_changing_get($action = null)
 {
-	$action = $_REQUEST['action'] ?? '';
+	if ($action === null)
+		$action = $_REQUEST['action'] ?? '';
 	return in_array($action, array(
 		'delete', 'delete_widget', 'reset2FA', 'reset',
 		'enablegw', 'disablegw', 'enablecar', 'disablecar', 'toggle',

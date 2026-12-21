@@ -41,8 +41,8 @@ if (!function_exists("clusterer_state_wrapper")) {
 			return $imgtag;
 
 		$other = $active ? "Inactive" : "Active";
-		return '<a href="tviewer.php?action=change_state&submenu_item_id=0&id='.$row['id'].'&state='.$text.'"'
-			. ' onclick="return confirm(\'Switch node to '.$other.'?\')">'.$imgtag.'</a>';
+		return csrf_post_link('tviewer.php?action=change_state&submenu_item_id=0&id='.urlencode($row['id']).'&state='.urlencode($text),
+			array('action' => 'change_state'), $imgtag, "confirm('Switch node to ".$other."?')");
 	}
 }
 
