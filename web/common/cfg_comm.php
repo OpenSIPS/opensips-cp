@@ -276,12 +276,23 @@ function get_system_params() {
 	return $config->systems;
 }
 
+// the driver of an open connection (mysql or pgsql), so SQL can be built for it
+function db_driver($link) {
+	return $link->getAttribute(PDO::ATTR_DRIVER_NAME);
+}
+
+// quote a column name (needed for reserved words like order, desc):
+// backticks on mysql, standard double quotes on pgsql
+function db_ident($name, $link) {
+	return db_driver($link) == "mysql" ? "`".$name."`" : '"'.$name.'"';
+}
+
 function load_panels() {
 	require("".__DIR__."/../tools/system/dashboard/lib/db_connect.php");
 	require("".__DIR__."/../../config/tools/system/dashboard/settings.inc.php");
 	unset($_SESSION['config']['panels']);
 	$max_order = -1;
-	$sql = 'select `name`, id, content, positions, `order` from ocp_dashboard';
+	$sql = 'select name, id, content, positions, '.db_ident('order', $link).' from ocp_dashboard';
 	$stm = $link->prepare($sql);
 	if ($stm === false) {
 		die('Failed to issue query ['.$sql.'], error message : ' . print_r($link->errorInfo(), true));

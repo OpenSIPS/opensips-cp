@@ -302,7 +302,7 @@ if ($action == "add_widget_verify") { //add widget in db
 
 if ($action == "add_verify") { 
 	if(!$_SESSION['read_only']){
-		$sql = 'INSERT INTO '.$table.' (`name`, `order`) VALUES (?, ?) ';
+		$sql = 'INSERT INTO '.$table.' (name, '.db_ident('order', $link).') VALUES (?, ?) ';
 		$stm = $link->prepare($sql);
 		if ($stm === false) {
 			die('Failed to issue query ['.$sql.'], error message : ' . print_r($link->errorInfo(), true));
@@ -342,7 +342,7 @@ if ($action == "clone_panel_verify") {
 	if(!$_SESSION['read_only']){
 		$panel_id = $_GET['panel_id'];
 
-		$sql = 'INSERT INTO '.$table.' () VALUES () ';
+		$sql = 'INSERT INTO '.$table.(db_driver($link) == "mysql" ? ' () VALUES () ' : ' DEFAULT VALUES');
 				$stm = $link->prepare($sql);
 		if ($stm === false) {
 			die('Failed to issue query ['.$sql.'], error message : ' . print_r($link->errorInfo(), true));
@@ -352,7 +352,7 @@ if ($action == "clone_panel_verify") {
 			$form_valid=false;
 		} 
 		
-		$sql = 'select max(id) from '.$table;
+		$sql = 'select max(id) as max_id from '.$table;
 				$stm = $link->prepare($sql);
 		if ($stm === false) {
 			die('Failed to issue query ['.$sql.'], error message : ' . print_r($link->errorInfo(), true));
@@ -362,7 +362,7 @@ if ($action == "clone_panel_verify") {
 			$form_valid=false;
 		} 
 		$resultset = $stm->fetchAll(PDO::FETCH_ASSOC);
-		$latest_panel = $resultset[0]["max(id)"];
+		$latest_panel = $resultset[0]["max_id"];
 
 		$widget_contents = json_decode($_SESSION['config']['panels'][$panel_id]['content'], true);
 		foreach($widget_contents as $key => $widget_content) {
@@ -373,7 +373,7 @@ if ($action == "clone_panel_verify") {
 		}
 		$widget_contents_json = json_encode($widget_contents);
 
-		$sql = 'UPDATE '.$table.' SET `name`=?, content=?, `order`=?, positions=? where id = ?';
+		$sql = 'UPDATE '.$table.' SET name=?, content=?, '.db_ident('order', $link).'=?, positions=? where id = ?';
 				$stm = $link->prepare($sql);
 		if ($stm === false) {
 			die('Failed to issue query ['.$sql.'], error message : ' . print_r($link->errorInfo(), true));
