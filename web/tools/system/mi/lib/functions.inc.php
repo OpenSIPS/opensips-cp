@@ -25,11 +25,7 @@ function get_command_list($mi_url)
 {
 	$message = mi_command( "which", NULL, $mi_url, $errors);
 
-	$cmds = array();
-	for ($i=0;$i<count($message);$i++){
-		$cmds [] = $message[$i];
-	}
-	$_SESSION['mi_command_list'] = $cmds;
+	$_SESSION['mi_command_list'] = is_array($message) ? $message : array();
 	return;
 }
 
