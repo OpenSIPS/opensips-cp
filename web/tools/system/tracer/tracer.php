@@ -82,19 +82,21 @@ if ($action == "start") {
 	');
 	echo ("Tracing started");
 	$host = get_settings_value("hep_bind_ip");
-	if (is_null($host))
-		$host = 0;
+	if (empty($host))
+		$host = "0.0.0.0";
 	$port = get_settings_value("hep_bind_port");
-	if (is_null($port))
+	if (empty($port))
 		$port = 9060;
 	$adv_ip = get_settings_value("hep_advertised_ip");
 	$adv_port = get_settings_value("hep_advertised_port");
 	$prefix = get_settings_value("hep_trace_identifier_prefix");
 	$random = substr(sha1(rand()), 0, 6);
-
-	register_shutdown_function(function() {
-		$res = mi_command("trace_stop", array("id" => $prefix.$random), $boxes[0]['mi_conn'], $errors);
-	});
+	// not told where OpenSIPS should send the traffic: to the address bound here,
+	// or to the one this page is served from when bound on all of them
+	if (empty($adv_ip))
+		$adv_ip = ($host != "0.0.0.0" ? $host : $_SERVER['SERVER_ADDR']);
+	if (empty($adv_port))
+		$adv_port = $port;
 
 	$socket = socket_create(AF_INET, SOCK_STREAM, SOL_TCP) or die("create fail\n");
 	if (!socket_set_option($socket, SOL_SOCKET, SO_REUSEADDR, 1) ||
@@ -103,59 +105,76 @@ if ($action == "start") {
 		exit;
 	}
 	$result = socket_bind($socket, $host, $port) or die(" bind fail\n");
-	$filter = [];
-	if (isset($_POST['caller_id'])) {
-		$filter['caller'] = $_POST['caller_id'];
-	}
-	if (isset($_POST['callee_id'])) {
-		$filter['callee'] = $_POST['callee_id'];
-	}
-	if (isset($_POST['ip_id'])) {
-		$filter['ip'] = $_POST['ip_id'];
-	}
-	$res = mi_command("trace_start", array("id" => $prefix.$random, "uri" => "hep:".$adv_ip.":".$adv_port.";transport=tcp;version=3", "filter" => $filter), $boxes[0]['mi_conn'], $errors);
+	$params = array("id" => $prefix.$random, "uri" => "hep:".$adv_ip.":".$adv_port.";transport=tcp;version=3");
+	// OpenSIPS takes a list of "condition=value" strings, and ignores any other form
+	foreach (array("caller", "callee", "ip") as $condition)
+		if (!empty($_POST[$condition."_id"]))
+			$params["filter"][] = $condition."=".$_POST[$condition."_id"];
+	$errors = array();
+	mi_command("trace_start", $params, $boxes[0]['mi_conn'], $errors, true);
+	if (!empty($errors))
+		die(" failed: ".htmlspecialchars(mi_error_text($errors)));
+
+	// runs however the page ends: enough packets, an error, or the user leaving
+	register_shutdown_function(function() use ($prefix, $random, $boxes) {
+		$errors = array();
+		mi_command("trace_stop", array("id" => $prefix.$random), $boxes[0]['mi_conn'], $errors, true);
+	});
+
+	// PHP notices that the user left (Stop) only when it writes to the page, so
+	// wait for traffic in short steps, writing a blank at each of them
+	$wait_for_data = function($sock) {
+		do {
+			echo " ";
+			$read = array($sock);
+			$write = $except = NULL;
+		} while (socket_select($read, $write, $except, 2) === 0);
+	};
 
 	$result = socket_listen($socket, 3) or die(" listen fail\n");
 	$i = 0;
 	while (true) {
+		$wait_for_data($socket);
 		$spawn = socket_accept($socket) or die(" accept fail\n");
 		echo ("<br>Accepted<br>");
 		$remaining = "";
 		do {
-			if (false === ($buf = socket_read($spawn, 2048, PHP_NORMAL_READ))) {
-				echo "socket_read() failed: reason: " . socket_strerror(socket_last_error($msgsock)) . "\n";
+			$wait_for_data($spawn);
+			if (false === ($buf = socket_read($spawn, 2048))) {
+				echo "socket_read() failed: reason: " . socket_strerror(socket_last_error($spawn)) . "\n";
 				break 2;
 			}
-			
+			if ($buf === "")
+				break; // closed by OpenSIPS: wait for it to connect again
+
 			$remaining .= bin2hex($buf);
-			if (substr($remaining, 0, 8) != "48455033") {
-				break 2;
-				echo "Big red error!!!";
-			} else {
+			// a read may bring only a part of a packet, or several packets
+			while (strlen($remaining) >= 12) {
+				if (substr($remaining, 0, 8) != "48455033")
+					break 3;
 				$pack_length = hexdec(substr($remaining, 8, 4));
-				if (strlen($remaining)/2 > $pack_length) {
-					$bytes = array_map(function($in) {
-						return pack("H*", $in);
-					}, str_split(substr($remaining, 12), 2));
-					 $hep = new HEPpacket($bytes);
-					 $hep->parse();
-					 $remaining = substr($remaining, $pack_length * 2);
-					 echo ("<tr><td>");
-					 echo (str_replace("\n", "<br>", $hep->get_meta()));
-					 echo ("<br>");
-					 echo (str_replace("\n", "<br>", $hep->get_data()));
-					 echo ("</td></tr>");
-					 $i++;
-					 if ($i == 5)
-					 	break 2;
-				} else continue;
+				if (strlen($remaining) < $pack_length * 2)
+					break;
+				$bytes = array_map(function($in) {
+					return pack("H*", $in);
+				}, str_split(substr($remaining, 12, ($pack_length - 6) * 2), 2));
+				$hep = new HEPpacket($bytes);
+				$hep->parse();
+				$remaining = substr($remaining, $pack_length * 2);
+				// the traced SIP comes from the network: escape it
+				echo ("<tr><td>");
+				echo (str_replace("\n", "<br>", htmlspecialchars($hep->get_meta(), ENT_QUOTES | ENT_SUBSTITUTE)));
+				echo ("<br>");
+				echo (str_replace("\n", "<br>", htmlspecialchars((string)$hep->get_data(), ENT_QUOTES | ENT_SUBSTITUTE)));
+				echo ("</td></tr>");
+				$i++;
+				if ($i == 5)
+					break 3;
 			}
 		} while (true);
 		if ($spawn)
 			socket_close($spawn);
 	}
-	$res = mi_command("trace_stop", array("id" => $prefix.$random), $boxes[0]['mi_conn'], $errors);
-
 }
 
 
