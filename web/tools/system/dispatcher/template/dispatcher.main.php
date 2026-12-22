@@ -21,9 +21,9 @@
  */
 
 
-$flag = array();
 $errors = array();
-$sipURI = array();
+// the live destinations, by set and URI: this is how OpenSIPS tells them apart
+$live = array();
 
 $settings = settings();
 $mi_connectors=get_proxys_by_assoc_id($settings['talk_to_this_assoc_id']);
@@ -45,8 +45,8 @@ if ($message!=NULL) {
 	for ($j=0; $j<count($message); $j++){
 		# interate though the destinations from the set
 		for ($i=0; $i<count($message[$j]['Destinations']); $i++){
-			$sipURI[] = $message[$j]['Destinations'][$i]['URI'];
-			$flag[] = $message[$j]['Destinations'][$i]['state'];
+			$destination = $message[$j]['Destinations'][$i];
+			$live[$message[$j]['id']][strtolower($destination['URI'])][] = $destination;
 		}
 	}
 }
@@ -250,18 +250,25 @@ else
 		if ($index_row%2==1) $row_style="rowOdd";
 		else $row_style="rowEven";
 
-		if (in_array($resultset[$i]['destination'],$sipURI)) {
-			$key = array_search($resultset[$i]['destination'],$sipURI);
-			$state[$i] = trim($flag[$key]);
-		} else {
-		        $state[$i] = "-";
+		$matches = $live[$resultset[$i]['setid']][strtolower(trim($resultset[$i]['destination']))] ?? array();
+		$db_socket = strtolower(trim($resultset[$i]['socket'] ?? ""));
+		if (count($matches) > 1 && $db_socket != "") {
+			// the same URI more than once in the set: look at the socket too (its port may be missing in DB)
+			$same_socket = array_filter($matches, function($m) use ($db_socket) {
+				return strpos(strtolower($m['socket'] ?? "").":", $db_socket.":") === 0;
+			});
+			if (count($same_socket) > 0)
+				$matches = $same_socket;
 		}
+		$state[$i] = count($matches) > 0 ? implode(" / ", array_unique(array_map('trim', array_column($matches, 'state')))) : "-";
+		// OpenSIPS changes the state of the first match in the set only: don't offer it for any other
+		$can_change = (count($matches) == 1 && isset($matches[0]));
 
 		if(!$_SESSION['read_only']){
 
 			$edit_link = '<a href="'.$page_name.'?action=edit&id='.$resultset[$i]['id'].'"><img src="../../../images/share/edit.png" border="0"></a>';
 			$delete_link=csrf_post_link($page_name, array('action'=>'delete','id'=>$resultset[$i]['id']), '<img src="../../../images/share/delete.png" border="0">', 'confirmDelete()');
-			if ($state[$i]== "-") 
+			if (!$can_change)
 				$state_link = $state[$i];
 			else
 				$state_link = csrf_post_link($page_name, array('action'=>'change_state','state'=>$state[$i],'group'=>$resultset[$i]['setid'],'address'=>$resultset[$i]['destination']), '<img align="center" name="status'.$i.'" src="../../../images/share/'.strtolower($state[$i]).'.png" alt="'.$state[$i].'" border="0">', 'confirmStateChange(\''.$state[$i].'\')');
