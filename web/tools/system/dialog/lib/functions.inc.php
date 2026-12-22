@@ -27,6 +27,7 @@ function print_profile() {
 	// get status from the first one only
 	$message=mi_command("dialog:list_all_profiles", NULL, $mi_connectors[0], $errors);
 
+	$options=array();
 	if (!empty($message))
 		for( $i=0 ; $i<sizeof($message['Profiles']) ; $i++) 
 			$options[]=array("label"=>$message['Profiles'][$i]['name'],"value"=>$message['Profiles'][$i]['name']);

@@ -11,7 +11,7 @@ csrfguard_validate();
 $mi_connectors=get_proxys_by_assoc_id(get_settings_value('talk_to_this_assoc_id'));
 $message=mi_command( "usrloc:show_contact", array("table_name"=>"location","aor"=>$_GET["username"]."@".$_GET["domain"]), $mi_connectors[0], $errors);
 
-unset($contact);
+$contact = array();
 if (!is_null($message)) {
 	syslog(LOG_ERR,print_r($message,TRUE));
 	$aor = $message['AOR'];

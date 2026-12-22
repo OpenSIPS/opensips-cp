@@ -38,6 +38,15 @@ function mi_error_text($errors)
 	return 'Unknown error';
 }
 
+// callers may hand over $errors as "" or as an earlier error string, and
+// appending to a string with [] is a fatal error
+function mi_add_error(&$errors, $text)
+{
+	if (!is_array($errors))
+		$errors = array();
+	$errors[] = $text;
+}
+
 function write2json($command, $params_array, $json_url, &$errors){
 	global $config;
 
@@ -69,8 +78,8 @@ function write2json($command, $params_array, $json_url, &$errors){
 	$response = curl_exec($ch);
 
 	if($response === false){
-		$errors[] = curl_error($ch);
-		return false;
+		mi_add_error($errors, curl_error($ch));
+		return NULL;
 	}
 
 	$status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
@@ -78,7 +87,7 @@ function write2json($command, $params_array, $json_url, &$errors){
 	curl_close($ch);
 
 	if ($status>=300) {
-		$errors[] = "MI HTTP request failed with ".$status." reply";
+		mi_add_error($errors, "MI HTTP request failed with ".$status." reply");
 		return NULL;
 	}
 
@@ -97,7 +106,7 @@ function write2json($command, $params_array, $json_url, &$errors){
 function mi_command($command, $params_array, $mi_url, &$errors, $suppress_error=false)
 {
 	if (empty($mi_url)) {
-		$errors[] = "Failed to send MI command to an empty-string MI URL!";
+		mi_add_error($errors, "Failed to send MI command to an empty-string MI URL!");
 		return;
 	}
 
@@ -105,12 +114,12 @@ function mi_command($command, $params_array, $mi_url, &$errors, $suppress_error=
 	$a=explode(":",$mi_url);
 
 	if ($a[0]!="json") {
-		$errors[] = "Unknown/Unsupported type[".$a[0]."] for MI URL <".$mi_url.">";
+		mi_add_error($errors, "Unknown/Unsupported type[".$a[0]."] for MI URL <".$mi_url.">");
 		return;
 	}
 
 	if (strlen($a[1])==0){
-		$errors[] = "No URL found in JSON MI URL <".$mi_url.">";
+		mi_add_error($errors, "No URL found in JSON MI URL <".$mi_url.">");
 		return;
 	}
 
