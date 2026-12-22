@@ -38,8 +38,6 @@
  $name_table=$settings["table_monitored"];
  $_SESSION['stat_open'] = array();
 
- $gauge_arr = get_vars_type($current_box);
- 
  if (isset($_GET['stat_id']))
  {
   $stat_id = $_GET['stat_id'];

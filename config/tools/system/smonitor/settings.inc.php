@@ -57,7 +57,7 @@ return array(
 	"groups" => array(
 		"default" => "",
 		"name" => "Groups for multi-line charts",
-		"tip" => "JSON that describes groups of statistics to be displayed in the same chart",
+		"tip" => "JSON that describes groups of statistics to be displayed in the same chart. Each statistic must also be enabled, one by one, in the Statistics tab",
 		"type" => "json",
 		"example" => "
 {
@@ -65,11 +65,11 @@ return array(
 	\"stats\": [
 		{
 			\"name\": \"load:load\",
-			\"box_id\": \"SIP Server\"
+			\"box_name\": \"SIP Server\"
 		},
 		{
 			\"name\": \"shmem:fragments\",
-			\"box_id\": \"SIP Server\"
+			\"box_name\": \"SIP Server\"
 		}
 	],
 	\"scale\": 2

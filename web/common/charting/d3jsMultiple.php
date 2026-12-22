@@ -120,7 +120,7 @@ y[sumstat[i].key] = d3.scaleLinear()
   .domain([0, 1.1 * d3.max(sumstat[i].values, function(d) { return +d.value; })])
   .range([ height, 0 ]);
   }
-yAll = d3.scaleLinear()
+var yAll = d3.scaleLinear()
   .domain([0, 1.1 * d3.max(data, function(d) { return +d.value; })])
   .range([ height, 0 ]);
     
@@ -439,7 +439,7 @@ function updateGr(){
           sumstat = d3.nest() // nest function allows to group the calculation per level of a factor
             .key(function(d) { return d.name;})
             .entries(data);
-        var y = {};
+        y = {};
         for(var i = 0 ; i <sumstat.length; i++) {
             y[sumstat[i].key] = d3.scaleLinear()
             .domain([0, 1.1 * d3.max(sumstat[i].values, function(d) { return +d.value; })])
@@ -448,7 +448,10 @@ function updateGr(){
         yAll = d3.scaleLinear()
         .domain([0, 1.1 * d3.max(data, function(d) { return +d.value; })])
         .range([ height, 0 ]);
+        yAxis.transition().call(d3.axisLeft(arg5 == 2 ? yAll : Object.values(y)[currentAxis]).tickFormat(d3.format(".2s")));
 
+        // bind the new samples, or the lines would keep drawing the old ones
+        lines = lines.data(sumstat, function(d) { return d.key; });
         lines
         .transition()
         .duration(1000)

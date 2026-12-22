@@ -30,7 +30,7 @@
         $stm = $link->prepare($sql);
         $stm->execute(array($stat, $boxes[$idx], time() - $chart_size * 3600));
         $row = $stm->fetchAll(PDO::FETCH_ASSOC);
-        if ($normal[$idx] == 0) {
+        if ($normal[$idx] == 1) {
             $prev = $row[0]['value'];
             for ($i = 1; $i < count($row); $i++) {
                 $plot_value = $prev - $row[$i]['value'];

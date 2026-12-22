@@ -46,6 +46,18 @@ function get_config_var($var_name,$box_id)
 	return $value;
 }
 
+// the modules the user has open, by name: the lists are rebuilt at every page
+// load, and the position of a module may differ from one box to another
+function get_open_modules($type)
+{
+	$open = array();
+	foreach (($_SESSION[$type.'_name'] ?? array()) as $i => $name)
+		if (($_SESSION[$type.'_open'][$i] ?? "no") == "yes")
+			$open[] = $name;
+	$_SESSION[$type.'_name'] = $_SESSION[$type.'_vars'] = $_SESSION[$type.'_open'] = array();
+	return $open;
+}
+
 function get_mi_modules($mi_url)
 {
 	global $config;
@@ -63,6 +75,8 @@ function get_mi_modules($mi_url)
 	$message = implode("\n",$temp);
 
 	preg_match_all("/(.*?):(.*?):: ([0-9]*)/i",$message,$regs);
+
+	$open = get_open_modules('module');
 
 	$modules=array();
 	$a=0; $j=0 ;
@@ -85,7 +99,7 @@ function get_mi_modules($mi_url)
         {
 	 $_SESSION['module_name'][$i] = $modules[0][$i];
          $_SESSION['module_vars'][$i] = $modules[1][$i];
-         $_SESSION['module_open'][$i] = "no";
+         $_SESSION['module_open'][$i] = in_array($modules[0][$i], $open) ? "yes" : "no";
         }
  return;
 }
@@ -109,13 +123,14 @@ function get_custom_modules()
 			$module_counter[$module['tool']]++;
 		else $module_counter[$module['tool']] = 1;
 	}
+	$open = get_open_modules('custom_module');
 	$_SESSION['custom_modules_no']=count($module_counter) ;
 	$i = 0;
 	foreach ($module_counter as $module => $count)
 	{	
 		$_SESSION['custom_module_name'][$i] = $module;
 		$_SESSION['custom_module_vars'][$i] = $count;
-		$_SESSION['custom_module_open'][$i] = "no";
+		$_SESSION['custom_module_open'][$i] = in_array($module, $open) ? "yes" : "no";
 		$i++;
 	}
 	return;
@@ -145,9 +160,10 @@ function get_vars($module, $mi_url)
 {
 	global $config;
 
+	$out = array(array(), array());
 	$message=mi_command( "statistics:get", array("statistics"=>array($module.":")), $mi_url, $errors);
 	if (!empty($errors))
-		return;
+		return $out;
 
 	ksort($message);
 
@@ -166,11 +182,10 @@ function get_vars_type( $mi_url )
 {
 	global $config;
  
+	$gauge_arr = array();
 	$message=mi_command("statistics:list", NULL, $mi_url, $errors);
 	if (!empty($errors))
-		return;
-
-	$gauge_arr = array();
+		return $gauge_arr;
 
 	ksort($message);
 	foreach ($message as $module_stat => $value){
@@ -298,6 +313,15 @@ function get_box_id_by_name($box_name){
 	return null;
 }
 
+function get_box_name($box_id){
+	require('../../../../config/boxes.load.php');
+	foreach ($boxes as $ar) {
+		if ($ar['id']==$box_id)
+			return $ar['name'];
+	}
+	return null;
+}
+
 function get_box_id_default(){
 	/* returns first box_id */
 	require('../../../../config/boxes.load.php');
@@ -318,8 +342,6 @@ function get_box_id_url($box) {
 
 function show_graph($id,$stat,$box_id,$refresh=null){
 	global $config;
-	if (!isset($gauge_arr) || !isset($gauge_arr[$box_id]))
-		$gauge_arr[$box_id] = get_vars_type(get_box_id_url($box_id));
 	$chart_history = settings("smonitor")["chart_history"];
 	if ($chart_history == "auto") $chart_history = 3 * 24;
 	require("../../../../config/tools/system/smonitor/db.inc.php");
@@ -334,71 +356,80 @@ function show_graph($id,$stat,$box_id,$refresh=null){
 	$_SESSION['box_id_graph'] = $box_id;
 	$_SESSION['chart_history'] = $chart_history;
 	$_SESSION['tmonitoring'] = settings("smonitor")["table_monitoring"];
-	$_SESSION['normal'] = (in_array($stat, $gauge_arr[$box_id])?0:1);
+	$_SESSION['normal'] = (is_gauge($stat, $box_id)?0:1);
 
 	$_SESSION['refreshInterval'] = ($refresh?$refresh:settings("smonitor")["refresh_period"] * 1000);
 	
 	require(__DIR__."/../../../../common/charting/d3js.php");
 }
 
+// a gauge is charted by its values, any other statistic by its increases
+function is_gauge($stat, $box_id) {
+	static $gauges = array();
+	if (!isset($gauges[$box_id])) {
+		$gauges[$box_id] = get_vars_type(get_box_id_url($box_id));
+		// OpenSIPS may be down: go by what it said the last time
+		if (empty($gauges[$box_id]))
+			$gauges[$box_id] = $_SESSION['gauges'][$box_id] ?? array();
+		$_SESSION['gauges'][$box_id] = $gauges[$box_id];
+	}
+	return in_array($stat, $gauges[$box_id]);
+}
+
+// the statistics of a group as a list of array(name, box id); a name given as
+// a /regex/ stands for all the matching statistics enabled for that box
+function get_group_stats($group_attr) {
+	$stats = array();
+	foreach ($group_attr['stats'] as $g) {
+		$box_id = isset($g['box_name']) ? get_box_id_by_name($g['box_name']) : null;
+		if (is_null($box_id))
+			$box_id = get_box_id_default();
+		if (preg_match("/^\/.+\/[a-z]*$/i", $g['name'])) {
+			foreach (get_monitored_stats($box_id) as $name)
+				if (preg_match($g['name'], $name))
+					$stats[] = array($name, $box_id);
+		} else
+			$stats[] = array($g['name'], $box_id);
+	}
+	return $stats;
+}
+
+// the statistics enabled for charting on a box, in the Statistics tab
+function get_monitored_stats($box_id) {
+	require(__DIR__."/db_connect.php");
+	$stm = $link->prepare("SELECT name FROM ".settings("smonitor")["table_monitored"]." WHERE box_id = ?");
+	if ($stm->execute(array($box_id)) === false)
+		die('Failed to issue query, error message : ' . print_r($stm->errorInfo(), true));
+	return $stm->fetchAll(PDO::FETCH_COLUMN);
+}
+
 function show_graphs($id,$key,$refresh=null){
-	global $config;
-	global $gauge_arr;
-	$settings = settings();
-	$box_ids = [];
-	$stats = [];
-	$group_attr = settings("smonitor")["groups"][$key];
-
-	$groupElements = $group_attr['stats'];
-	$scale = $group_attr['scale'];
-
-	foreach ($groupElements as $g) { // retrieve info about group, build stats boxes array etc
-		if (isset($g['box_name']) && !is_null(get_box_id_by_name($g['box_name'])))
-		  $stat_box_id = get_box_id_by_name($g['box_name']);
-		else
-		  $stat_box_id = get_box_id_default();
-		$box_ids[] = $stat_box_id;
-		if (!isset($gauge_arr) || !isset($gauge_arr[$stat_box_id]))
-			$gauge_arr[$stat_box_id] = get_vars_type(get_box_id_url($stat_box_id));
-		if (preg_match("/^\/.+\/[a-z]*$/i",$g['name'])) {
-		  foreach ($monitored_stats as $name => $id) {//first var is not available TODO
-			if (preg_match($g['name'], $name, $matches))
-			  $stats[] = $name;
-		  }
-		} else {
-		  $stats[] = $g['name'];
-		}
-	  }
+	$settings = settings("smonitor");
+	if (!isset($settings["groups"][$key])) {
+		echo "The group ".htmlspecialchars($key)." does not exist";
+		return;
+	}
+	$group_attr = $settings["groups"][$key];
 
 	$chart_history = $settings["chart_history"];
 	if ($chart_history == "auto") $chart_history = 3 * 24;
-  
-	require("../../../../config/tools/system/smonitor/db.inc.php");
-	require("../../../../config/db.inc.php");
-	require(__DIR__."/db_connect.php");
-	$chart_size = settings('smonitor')['chart_size']+1;
 
-    $divId = "";
-	$_SESSION['normal'] = array();
-	$box_id = 0;
-	foreach ($stats as $var) {
-		$normal_chart = 1 ;
-		if (in_array($var , $gauge_arr[$box_ids[$box_id++]]))  $normal_chart = 0;
-		$_SESSION['normal'][] = $normal_chart;
-	}
-	$nGraphs = sizeof($stats);
-	
 	$_SESSION['id'] = $id;
-	$_SESSION['stats'] = $stats;
-	$_SESSION['stime'] = settings("smonitor")["sampling_time"];
-	$_SESSION['csize'] = settings("smonitor")["chart_size"];
+	$_SESSION['stats'] = array();
+	$_SESSION['boxes_list'] = array();
+	$_SESSION['normal'] = array();
+	foreach (get_group_stats($group_attr) as list($stat, $box_id)) {
+		$_SESSION['stats'][] = $stat;
+		$_SESSION['boxes_list'][] = $box_id;
+		$_SESSION['normal'][] = is_gauge($stat, $box_id) ? 0 : 1;
+	}
+	$_SESSION['stime'] = $settings["sampling_time"];
+	$_SESSION['csize'] = $settings["chart_size"];
 	$_SESSION['chart_history'] = $chart_history;
-	$_SESSION['boxes_list'] = $box_ids;
-	$_SESSION['scale'] = $scale; // 1 is individual
-	$_SESSION['refreshInterval'] = ($refresh?$refresh:settings("smonitor")["refresh_period"] * 1000);
-  
+	$_SESSION['scale'] = $group_attr['scale']; // 1 is individual
+	$_SESSION['refreshInterval'] = ($refresh?$refresh:$settings["refresh_period"] * 1000);
+
 	require(__DIR__."/../../../../common/charting/d3jsMultiple.php");
-	
 }
 
 function get_stats_classes() {
@@ -504,66 +535,6 @@ function get_stats_list_all_boxes() {
 			$stats_list[$value['box_id']][] = $value['name'];
 	}
 	return $stats_list;
-}
-
-function show_widget_graphs($id, $group_name, $refresh=null){
-	global $config;
-	global $gauge_arr;
-	require_once(__DIR__."/../../../../../config/tools/system/smonitor/db.inc.php");
-	require_once(__DIR__."/../../../../../config/db.inc.php");
-	require(__DIR__."/db_connect.php");
-	$group =[];
-	foreach((settings("smonitor")["groups"] ?: array()) as $key=>$group_attr) {
-		$boxes = [];
-		$groupElements = $group_attr['stats'];
-		$scale = $group_attr['scale'];
-		$gName = "Group: ";
-		$matches = false;
-		$group = [];
-		foreach ($groupElements as $g) {
-			if (isset($g['box_name']) && !is_null(get_box_id_by_name($g['box_name'])))
-				$stat_box_id = get_box_id_by_name($g['box_name']);
-			else
-				$stat_box_id = get_box_id_default();
-			$box_ids[] = $stat_box_id;
-			if (!isset($gauge_arr) || !isset($gauge_arr[$stat_box_id]))
-				$gauge_arr[$stat_box_id] = get_vars_type(get_box_id_url($stat_box_id));
-			if( preg_match("/^\/.+\/[a-z]*$/i",$g['name'])) {
-			foreach ($monitored_stats as $name => $id) {
-				if (preg_match($g['name'], $name, $matches))
-					$group[] = $name;
-			}
-			}
-			else $group[] = $g['name'];
-		}
-	   foreach($group as $gr) {
-		 $gName.=$gr.", ";
-	   }
-	   if ($key == $group_name)
-	   	continue;
-	}
-	$stats = $group;
-	
-	$chart_size = settings("smonitor")['chart_size']+1;
-
-	$_SESSION['normal'] = array();
-	$box_id = 0;
-	foreach ($stats as $var) {
-		$normal_chart = 1 ;
-		if (in_array($var , $gauge_arr[$box_ids[$box_id++]]))  $normal_chart = 0;
-		$_SESSION['normal'][] = $normal_chart;
-	}
-	$nGraphs = sizeof($stats);
-	
-	$_SESSION['id'] = $id;
-	$_SESSION['stats'] = $stats;
-	$_SESSION['stime'] = settings("smonitor")["sampling_time"];
-	$_SESSION['csize'] = settings("smonitor")["chart_size"];
-	$_SESSION['boxes_list'] = $box_ids;
-	$_SESSION['scale'] = $scale; // 1 e individual
-	$_SESSION['refreshInterval'] = ($refresh?$refresh:settings("smonitor")["refresh_period"] * 1000);
-
-	require(__DIR__."/../../../../common/charting/d3jsMultiple.php");
 }
 
 ?>

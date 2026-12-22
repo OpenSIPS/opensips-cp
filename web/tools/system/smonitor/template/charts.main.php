@@ -49,12 +49,24 @@ foreach (get_stats_list($box_id) as $stat_details) {
 		$stat = $stat_details['name'];
 	$from_time= $stat_details['from_time'];
 
+	// grouping statistics does not start their sampling: point out the ones left out
+	$not_collected = array();
+	if ($group) {
+		$group_stats = get_group_stats($settings['groups'][$stat]);
+		foreach ($group_stats as list($name, $stat_box_id))
+			if (!in_array($name, get_monitored_stats($stat_box_id)))
+				$not_collected[] = htmlspecialchars($name.($stat_box_id != $box_id ? " (".get_box_name($stat_box_id).")" : ""));
+	}
+
 		?>
 		<tr>
 			<td class="searchRecord">
 				<div id="stat_<?=$stat?>" class="Data"  onMouseOver="this.style.cursor='pointer'" onClick="document.location.href='<?=$page_name?>?stat_id=<?=$i?>'">
-				<img src="<?=$stat_img?>"><b><?=$stat?></b> - monitored from <?=$from_time?> every <?=$sampling_time?> minute(s)
+				<img src="<?=$stat_img?>"><b><?=$stat?></b> - <?=$group ? "group of ".count($group_stats)." statistics, monitored" : "monitored from ".$from_time?> every <?=$sampling_time?> minute(s)
 				</div>
+				<?php if (!empty($not_collected)) { ?>
+				<div class="Data">Not collected yet: <b><?=implode(", ", $not_collected)?></b>. To chart them, tick each one in the <a href="rt_stats.php">Statistics</a> tab.</div>
+				<?php } ?>
 			</td>
 		</tr>
 		<?php
