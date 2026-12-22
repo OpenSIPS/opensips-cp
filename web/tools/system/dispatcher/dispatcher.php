@@ -80,8 +80,8 @@ if ($action=="do_add")
 
 		$cols = [
 			"setid" => $setid,
-			"destination" => $_POST['destination'],
-			"socket" => $_POST['socket'],
+			"destination" => trim($_POST['destination']),
+			"socket" => trim($_POST['socket']),
 			"state" => $_POST['state'],
 			"weight" => $_POST['weight'],
 			"attrs" => $_POST['attrs'],
@@ -140,8 +140,8 @@ if ($action=="modify")
 		$setid=$_POST['setid'];
 		if (!isset($setid))
 			$setid = $settings["dispatcher_groups"];
-		$destination=$_POST['destination'];
-		$socket = $_POST['socket'];
+		$destination=trim($_POST['destination']);
+		$socket = trim($_POST['socket']);
 		$state = $_POST['state'];
 		$weight = $_POST['weight'];
 		$attrs = $_POST['attrs'];
