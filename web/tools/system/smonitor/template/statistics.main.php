@@ -87,9 +87,9 @@ else
 		else $row_style="rowEven";
 		if(!$_SESSION['read_only']){
 			$input = json_decode($resultset[$i]['input']);
-			$input_display = "<br>";
+			$input_display = "\n";
 			foreach ($input as $key => $value) {
-				$input_display .= $key." : ".$value."<br>";
+				$input_display .= $key." : ".$value."\n";
 			}
 			$details_link = '<a href="javascript:;" onclick="openStatOverlay(\''.$resultset[$i]['class']::get_description().'\',\''.$resultset[$i]['class'].'\',\''.$resultset[$i]['tool'].'\',\''.base64_encode($input_display).'\')"><img src="../../../images/share/details.png" border="0"></a>';
 			$delete_link=csrf_post_link($page_name, array('action'=>'delete','stat_id'=>$resultset[$i]['id']), '<img src="../../../images/share/delete.png" border="0">');
