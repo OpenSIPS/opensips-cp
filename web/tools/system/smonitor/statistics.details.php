@@ -22,7 +22,7 @@
     $desc = htmlspecialchars($_GET['description'] ?? '', ENT_QUOTES);
     $class = $_GET['class'];
     $tool = htmlspecialchars($_GET['tool'] ?? '', ENT_QUOTES);
-    $input = $_GET['input'];
+    $input = $_GET['input'] ?? '';
     
  ?>
 	<table width="400" border="0">
@@ -42,7 +42,7 @@
 				<tr><?php
                 echo ('<td>Provisioning tool: '.$tool.'</td>'); ?></tr>
 				<tr><?php
-                echo ('<td>Statistic input: '.htmlspecialchars(base64_decode($input), ENT_QUOTES).'</td>'); ?></tr></table>
+                echo ('<td>Statistic input: '.nl2br(htmlspecialchars(base64_decode($input), ENT_QUOTES)).'</td>'); ?></tr></table>
 			</td>
 		</tr>
 
