@@ -21,6 +21,12 @@
  */
 global $config;
 $config->db_config = array(
+	// set from the DB config page
+	"default_profile" => array(
+		"default" => 0,
+		"name"    => "Default configuration for the tools",
+		"type"    => "number"
+	),
 );
 
 $config->results_per_page = 20;

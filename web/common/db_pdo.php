@@ -78,9 +78,18 @@ function db_pdo($dsn, $user, $pass, $attr = NULL) {
 	return $link;
 }
 
+// picked by a tool to stay on config/db.inc.php's database when a default profile is set
+define("DB_CONFIG_PANEL", -1);
+
+// whether $tool goes by the default profile; the tables of these ones are the panel's own
+function db_follows_default($tool) {
+	return !in_array($tool, array("dashboard", "smonitor"));
+}
+
 // the database $tool is set to use, as db_driver, db_host, db_port, db_user, db_pass,
 // db_name (and db_attr): the DB Config profile picked by its $profile_setting setting, else the
-// $config->db_*_<tool> values of config/tools/<tool>/db.inc.php; empty means db.inc.php's
+// $config->db_*_<tool> values of config/tools/<tool>/db.inc.php, else the DB Config profile
+// set as default for the tools; empty means db.inc.php's
 function db_tool_settings($tool, $profile_setting = "db_config") {
 	global $config, $custom_config;
 	require_once(__DIR__."/../../config/db.inc.php");
@@ -91,8 +100,10 @@ function db_tool_settings($tool, $profile_setting = "db_config") {
 			file_exists(__DIR__."/../../config/tools/".$path."/db.inc.php"))
 		require_once(__DIR__."/../../config/tools/".$path."/db.inc.php");
 
-	if ($profile_setting && isset(settings($tool)->params()[$profile_setting]) &&
-			($id = settings($tool)[$profile_setting])) {
+	$has_setting = $profile_setting && isset(settings($tool)->params()[$profile_setting]);
+	if ($has_setting && ($id = settings($tool)[$profile_setting])) {
+		if ($id == DB_CONFIG_PANEL)
+			return array();
 		if (!isset($_SESSION['db_config']))
 			load_db_config();
 		if (isset($_SESSION['db_config'][$id]))
@@ -106,6 +117,8 @@ function db_tool_settings($tool, $profile_setting = "db_config") {
 		if (isset($config->$name))
 			$db["db_".$param] = $config->$name;
 	}
+	if ($has_setting && !db_settings_complete($db) && db_follows_default($tool) && ($id = get_default_db_config()))
+		return $_SESSION['db_config'][$id];
 	return $db;
 }
 

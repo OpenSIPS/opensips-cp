@@ -39,17 +39,6 @@ if(!$_SESSION['read_only']){
 </form>
 
 
-<table class="ttable" width="95%" cellspacing="2" cellpadding="2" border="0">
- <tr align="center">
-  <th class="listTitle">Config Name</th>
-  <th class="listTitle">Details</th>
-  <?php
-  if(!$_SESSION['read_only']){
-  	echo('<th class="listTitle">Edit Info</th>
-  		<th class="listTitle">Delete</th>');
-  }
-  ?>
- </tr>
 <?php
 $sql_command="select count(*) from ".$table."";
 $stm = $link->prepare( $sql_command );
@@ -59,6 +48,25 @@ if ($stm===FALSE) {
 $stm->execute();
 $data_no = $stm->fetchColumn(0);
 
+// with nothing to choose from, there is no choice to show
+if ($data_no!=0)
+	$colspan++;
+?>
+<table class="ttable" width="95%" cellspacing="2" cellpadding="2" border="0">
+ <tr align="center">
+  <th class="listTitle">Config Name</th>
+  <th class="listTitle">Details</th>
+  <?php if ($data_no!=0) { ?>
+  <th class="listTitle">Used by tools <div class="tooltip"><sup>?</sup><span class="tooltiptext">The configuration of the tools that don't have a database of their own, set in their settings. The Dashboard and the Statistics Monitor always use the default one, as their data belongs to the Control Panel</span></div></th>
+  <?php } ?>
+  <?php
+  if(!$_SESSION['read_only']){
+  	echo('<th class="listTitle">Edit Info</th>
+  		<th class="listTitle">Delete</th>');
+  }
+  ?>
+ </tr>
+<?php
 // the default configuration (config/db.inc.php) is always listed, profiles or not
 require("lib/".$page_id.".main.js");
 $details_link = '';
@@ -66,8 +74,9 @@ if(!$_SESSION['read_only'])
 	$details_link = '<a href="javascript:;" onclick="openStatOverlay(\'0\')"><img src="../../../images/share/details.png" border="0"></a>';
 echo('
  <tr>
-  <td class="rowOdd">&nbsp;Default</td>');
-echo('<td class="rowOddImg" align="center">'.$details_link.'</td><td></td><td></td></tr>');
+  <td class="rowOdd">&nbsp;Default (config/db.inc.php)</td>');
+echo('<td class="rowOddImg" align="center">'.$details_link.'</td>'.
+	($data_no!=0 ? '<td class="rowOddImg" align="center">'.db_config_default_mark(0).'</td>' : '').'<td></td><td></td></tr>');
 
 if ($data_no!=0)
 {
@@ -107,6 +116,7 @@ if ($data_no!=0)
   <td class="<?=$row_style?>">&nbsp;<?php print htmlspecialchars($resultset[$i]['config_name'])?></td>
 <?php
 		echo('<td class='.$row_style."Img".' align="center">'.$details_link.'</td>');
+		echo('<td class="'.$row_style.'Img" align="center">'.db_config_default_mark($resultset[$i]['id']).'</td>');
    if(!$_SESSION['read_only'])
    	echo('<td class="'.$row_style.'Img" align="center">'.$edit_link.'</td>
 			  <td class="'.$row_style.'Img" align="center">'.$delete_link.'</td>');

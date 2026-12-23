@@ -438,10 +438,15 @@ function load_panels() {
 	$_SESSION['config']['panels_max_order'] = $max_order;
 }
 
-function get_db_configs() {
+// $follows_default: whether the tool goes by the default profile, see db_follows_default()
+function get_db_configs($follows_default = true) {
 	// "Default config" first: a select whose stored profile was deleted shows the
 	// first option, and the default is also what the connection falls back to
-	$configs = array("Default config" => 0);
+	if ($follows_default && ($id = ($_SESSION['db_config_default'] ?? 0)) && isset($_SESSION['db_config'][$id]))
+		$configs = array("Default config (".htmlspecialchars($_SESSION['db_config'][$id]['config_name']).")" => 0,
+			"Panel database" => DB_CONFIG_PANEL);
+	else
+		$configs = array("Default config" => 0);
 	if (isset($_SESSION['db_config'])) {
 		foreach($_SESSION['db_config'] as $id => $configuration) {
 			$configs[$configuration['config_name']] = $id;
@@ -454,7 +459,7 @@ function load_db_config() {
 	require("".__DIR__."/../tools/admin/db_config/lib/db_connect.php");
 	require("".__DIR__."/../../config/tools/admin/db_config/settings.inc.php");
 	global $config;
-	if (!isset($_SESSION['db_config'])) {
+	if (!isset($_SESSION['db_config']) || !isset($_SESSION['db_config_default'])) {
 		$sql = 'select * from '.$config->table_db_config;
 		$stm = $link->prepare($sql);
 		if ($stm === false) {
@@ -465,7 +470,33 @@ function load_db_config() {
 		foreach($resultset as $elem) {
 			$_SESSION['db_config'][$elem['id']] = $elem;
 		}
+		$id = count($resultset) > 0 ? settings("db_config")["default_profile"] : 0;
+		$_SESSION['db_config_default'] = isset($_SESSION['db_config'][$id]) ? $id : 0;
 	}
+}
+
+// the id of the DB Config profile used by the tools without a database of their own,
+// 0 when they use config/db.inc.php's
+function get_default_db_config() {
+	if (!isset($_SESSION['db_config_default']))
+		load_db_config();
+	return $_SESSION['db_config_default'];
+}
+
+// kept as a setting of the db_config tool; no row stands for config/db.inc.php
+function set_default_db_config($id) {
+	global $config;
+	require(__DIR__."/../tools/admin/tools_config/lib/db_connect.php");
+	require(__DIR__."/../../config/tools/admin/tools_config/local.inc.php");
+	$queries = array("DELETE FROM ".$config->table_tools_config." WHERE module='db_config' AND param='default_profile'" => array());
+	if ($id)
+		$queries["INSERT INTO ".$config->table_tools_config." (module, param, value) VALUES ('db_config', 'default_profile', ?)"] = array($id);
+	foreach ($queries as $sql => $vals) {
+		$stm = $link->prepare($sql);
+		if ($stm === false || $stm->execute($vals) === false)
+			die('Failed to issue query ['.$sql.'], error message : ' . print_r($link->errorInfo(), true));
+	}
+	$_SESSION['db_config_default'] = $id;
 }
 
 function inspect_config_mi(){

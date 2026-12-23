@@ -68,6 +68,34 @@ function db_config_driver($driver) {
 	return $driver;
 }
 
+// tries to connect to a configuration: NULL if it works, else what is wrong
+function db_config_test($db) {
+	if (is_null($db))
+		return "it does not exist";
+	if (!db_settings_complete($db))
+		return "it is not complete";
+	$c = db_effective_config($db);
+	try {
+		db_pdo(db_dsn($c), $c->db_user, $c->db_pass, isset($c->db_attr) ? $c->db_attr : NULL);
+	} catch (PDOException $e) {
+		return $e->getMessage();
+	}
+	return NULL;
+}
+
+// the mark of the configuration used by the tools without a database of their own;
+// for the others, a greyed one to switch to them
+function db_config_default_mark($id) {
+	global $page_name;
+	if (get_default_db_config() == $id)
+		return '<img src="../../../images/share/ok_small.png" border="0" title="Used by the tools">';
+	if ($_SESSION['read_only'])
+		return '';
+	return csrf_post_link($page_name, array('action'=>'set_default', 'db_id'=>$id),
+		'<img src="../../../images/share/ok_small.png" border="0" title="Use it for the tools" style="filter: grayscale(1); opacity: 0.35">',
+		'confirm(\'Switch all the tools without a database of their own to this configuration?\')');
+}
+
 function db_config_driver_select($val) {
 	global $config;
 	$drivers = db_config_drivers();

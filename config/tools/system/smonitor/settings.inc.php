@@ -91,7 +91,7 @@ return array(
 			"default" => 0,
 			"name" => "DB configuration",
 			"type" => "dropdown",
-			"options" => get_db_configs(),
+			"options" => get_db_configs(false),
 			"tip" => "DB configuration to use for this tool"
 	),
 	"table_monitored" => array(

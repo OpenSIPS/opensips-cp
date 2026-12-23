@@ -93,10 +93,29 @@ if ($action=="delete")
 			die('Failed to issue query ['.$sql.'], error message : ' . print_r($link->errorInfo(), true));
 		}
 		$stm->execute( array($id) );
+		if (settings("db_config")["default_profile"] == $id)
+			set_default_db_config(0);
 		unset($_SESSION['db_config']);
 		load_db_config();
 	}else{
 
+		$errors= "User with Read-Only Rights";
+	}
+}
+
+// only as a tokenized POST: in a plain link it would come without an id
+if ($action=="set_default" && isset($_POST['db_id']))
+{
+	if(!$_SESSION['read_only']){
+		$id = (int)$_POST['db_id'];
+		unset($_SESSION['db_config']);
+		load_db_config();
+		$error = $id ? db_config_test($_SESSION['db_config'][$id] ?? null) : null;
+		if (is_null($error))
+			set_default_db_config($id);
+		else
+			$errors = "The tools were not switched to this configuration: ".htmlspecialchars($error);
+	}else{
 		$errors= "User with Read-Only Rights";
 	}
 }
