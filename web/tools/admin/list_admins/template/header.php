@@ -21,6 +21,7 @@
 */
 
 require_once("../../../../config/session.inc.php");
+require_once("../../../common/cfg_comm.php");
 require_once("../../../../config/tools/admin/list_admins/db.inc.php");
 require_once("../../../../config/db.inc.php");
 //require_once("../../../../config/tools/admin/list_admins/local.inc.php");

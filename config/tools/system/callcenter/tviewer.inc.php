@@ -27,9 +27,6 @@
  $module_id = "callcenter";
  $custom_config[$module_id] = array ();
 
- // a custom global name for the tool
- $custom_config[$module_id]['custom_name'] = "Call Center";
- 
  //if you want submenu (horizontal) items add them here:
  $custom_config[$module_id]['submenu_items'] = settings("callcenter")["submenu_items"];
 

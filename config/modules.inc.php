@@ -22,6 +22,8 @@
 
 
 ### List with all the available modules - you can enable and disable module from here
+### The "name" of a module is used both in the menu and as the title of its pages; add a
+### "title" to a module only if its pages should show something else than the menu
 
 $config_admin_modules = array (
 	"list_admins"	=> array (
@@ -85,7 +87,7 @@ $config_modules 	= array (
 			),
 			"callcenter"		=> array (
 				"enabled"		=> true,
-				"name"			=> "Callcenter"
+				"name"			=> "Call Center"
 			),
 			"cdrviewer"			=> array (
 				"enabled"		=> true,

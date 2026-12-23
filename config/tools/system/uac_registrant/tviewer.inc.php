@@ -27,9 +27,6 @@
  $module_id = "uac_registrant";
  $custom_config[$module_id] = array ();
 
- // a custom global name for the tool
- $custom_config[$module_id]['custom_name'] = "UAC Registrant";
- 
 
  $custom_config[$module_id][0]['custom_table'] = settings("uac_registrant")["custom_table"];
  $custom_config[$module_id][0]['custom_table_primary_key'] = "id";

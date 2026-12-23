@@ -25,7 +25,7 @@
 <table width="100%" border="0" cellpadding="0" cellspacing="0" align="center">
 <tr>
 	<td class="breadcrumb">
-		<?php print "System / Dashboard / ".$_SESSION['permission'];
+		<?php print_tool_title();
 		  display_settings_button();
 		?>
 	</td>

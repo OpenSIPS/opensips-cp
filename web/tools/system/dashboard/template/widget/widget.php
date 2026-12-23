@@ -60,7 +60,7 @@ abstract class widget
     if ($module != null || $this->status_report_id != null || $this->status_actions != null) {
       echo ("<div class='dropdown-content'>");
       if ($module != null) {
-        echo ("<a href='../../../tools/".$this->widget_group."/".$module."/index.php'>Go to ".get_tool_name($module, $this->widget_group)."</a>");
+        echo ("<a href='../../../tools/".$this->widget_group."/".$module."/index.php'>Go to ".get_tool_name($module)."</a>");
       }
       if ($this->status_report_id != null) {
         if ($this->status_report != null)

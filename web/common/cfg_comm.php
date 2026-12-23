@@ -122,20 +122,33 @@ function get_assoc_id() {
 
 
 
-function get_tool_name($tool = null, $group = null) {
+// the group, the name and the optional title of a tool, as set in
+// config/modules.inc.php; the tool being shown if none is given
+function get_tool_names($tool = null) {
 	if ($tool == null)
 		$tool = $_SESSION['current_tool'];
-	if ($group == null)
-		$group = $_SESSION['current_group'];
-	require("../../../../config/modules.inc.php");
-	if (isset($config_admin_modules) && isset($config_admin_modules[$_SESSION['current_tool']]))
-		return $config_admin_modules[$tool];
-	return $config_modules[$group]['modules'][$tool]['name'];
+	require(__DIR__."/../../config/modules.inc.php");
+	if (isset($config_admin_modules[$tool]))
+		return array("Admin", $config_admin_modules[$tool]['name'], $config_admin_modules[$tool]['title'] ?? null);
+	foreach ($config_modules as $group_attr)
+		if (isset($group_attr['modules'][$tool]))
+			return array($group_attr['name'], $group_attr['modules'][$tool]['name'], $group_attr['modules'][$tool]['title'] ?? null);
+	return array("", $tool, null);
 }
 
-function get_group_name() {
-	require("../../../../config/modules.inc.php");
-	return $config_modules[$_SESSION['current_group']]['name'];
+function get_tool_name($tool = null) {
+	return get_tool_names($tool)[1];
+}
+
+// the title of a tool's pages: group / tool / permission; a group named as its
+// tool (like Dashboard) is not repeated. The tool goes by its title in the config,
+// else by $custom_name, else by its name in the config
+function print_tool_title($tool = null, $show_permission = true, $custom_name = null) {
+	list($group, $name, $title) = get_tool_names($tool);
+	$parts = array_unique(array_filter(array($group, $title ?: ($custom_name ?: $name))));
+	if ($show_permission)
+		$parts[] = $_SESSION['permission'];
+	print implode(" / ", $parts);
 }
 
 function get_tool_path($tool) {

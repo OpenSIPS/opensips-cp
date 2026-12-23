@@ -27,9 +27,6 @@
  $module_id = "smpp";
  $custom_config[$module_id] = array ();
 
- // a custom global name for the tool
- $custom_config[$module_id]['custom_name'] = "SMPP Gateway";
- 
 
  $custom_config[$module_id][0]['custom_table'] = settings("smpp")["custom_table"];
  $custom_config[$module_id][0]['custom_table_primary_key'] = "id";

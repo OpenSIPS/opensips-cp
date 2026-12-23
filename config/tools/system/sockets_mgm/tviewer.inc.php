@@ -27,9 +27,6 @@
  $module_id = "sockets_mgm";
  $custom_config[$module_id] = array ();
 
- // a custom global name for the tool
- $custom_config[$module_id]['custom_name'] = "Sockets Management";
-
  include("../../../../web/common/forms.php");
  global $re_ip_port;
  global $re_socket;

@@ -27,9 +27,6 @@
  $module_id = "your_module";
  $custom_config[$module_id] = array ();
 
- // a custom global name for the tool
- $custom_config[$module_id]['custom_name'] = "Your Module";
- 
 
 //if you want submenu (horizontal) items add them here:
 

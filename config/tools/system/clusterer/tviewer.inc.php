@@ -22,8 +22,6 @@
 
 $module_id = "clusterer";
 $custom_config[$module_id] = array();
-$custom_config[$module_id]['custom_name'] = "Clusterer";
-
 /*
  * Renders the "state" column of the Cluster Nodes tab as a clickable, colour
  * coded Active/Inactive icon. Clicking it fires the "change_state" action which

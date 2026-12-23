@@ -22,7 +22,7 @@
 ?>
 <table class="mi-menu" border="0" cellpadding="0" cellspacing="0">
  <tr>
-  <td class="breadcrumb">System / MI Commands / <?=$_SESSION['permission']?></td>
+  <td class="breadcrumb"><?php print_tool_title(); ?></td>
   <td style="border-bottom: 1px solid #ccc!important">&nbsp;</td>
   <?php display_settings_button(); ?>
  </tr>

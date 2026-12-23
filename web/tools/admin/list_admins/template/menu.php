@@ -24,7 +24,7 @@
 <table width="100%" border="0" cellpadding="0" cellspacing="0" align="center">
   <tr>
     <td class="breadcrumb">
-        <?php print "Admin / List Admins / ".$_SESSION['permission'];?>
+        <?php print_tool_title("list_admins");?>
     </td>
   </tr>
   <tr>
